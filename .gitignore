@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Bases SQLite générées (recréées par le script d'initialisation)
+data/*.db
+*.db
+
+# Messages EDI générés à l'exécution (les exemples dans messages/samples/ restent versionnés)
+messages/outbox/*
+messages/inbox/*
+messages/archive/*
+messages/error/*
+!messages/**/.gitkeep
+
+# Rapports générés
+reports/*
+!reports/.gitkeep
+
+# Éditeur et système
+.vscode/
+.DS_Store
+Thumbs.db
