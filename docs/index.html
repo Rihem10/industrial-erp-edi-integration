@@ -791,8 +791,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
   function renderSupplier() {
     const B = E.state.supplier;
-    const missing = E.state.customer.materials.filter(m => !B.mapping.some(x => x.cm === m.code));
-    $('missing').innerHTML = missing.map(m => `<div class="missing"><span>Article client <b>${h(m.code)}</b> sans correspondance${SUGGEST[m.code] ? ` → article fournisseur ${h(SUGGEST[m.code])}` : ''}</span>${SUGGEST[m.code] ? `<button class="btn s" type="button" data-map="${h(m.code)}">Créer la correspondance</button>` : ''}</div>`).join('');
+    const failedOn = code => B.messages.some(x => x.status === '51' && x.errors.some(e => e.code === 'ERR-MAT-001' && e.value === code && !e.resolved));
+    const missing = E.state.customer.materials.filter(m => !B.mapping.some(x => x.cm === m.code) && failedOn(m.code));
+    $('missing').innerHTML = missing.map(m => `<div class="missing"><span>Article commandé introuvable : <b>${h(m.code)}</b> n’a pas de correspondance chez le fournisseur (message en statut 51)${SUGGEST[m.code] ? `. Article fournisseur à relier : <b>${h(SUGGEST[m.code])}</b>` : ''}. <span class="muted">Donnée manquante volontaire, prévue pour la démo 02.</span></span>${SUGGEST[m.code] ? `<button class="btn s" type="button" data-map="${h(m.code)}">Créer la correspondance</button>` : ''}</div>`).join('');
     $('stock').innerHTML = `<thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Réservé</th><th class="n">Réappro.</th></tr></thead><tbody>${B.materials.map(m => { const free = m.stock - m.reserved; return `<tr class="${free <= 0 ? 'zero' : free < 10 ? 'low' : ''}"><td>${h(m.code)}</td><td class="n">${m.stock}</td><td class="n">${m.reserved}</td><td class="n">${m.restock ? m.restock + ' j' : '—'}</td></tr>`; }).join('')}</tbody>`;
     $('mapping').innerHTML = `<thead><tr><th>Article client</th><th>Article fournisseur</th><th class="n">Conversion</th></tr></thead><tbody>${B.mapping.map(m => `<tr><td>${h(m.cm)}</td><td>${h(m.sm)}</td><td class="n">${m.factor === 1 ? '1:1' : `1 ${h(m.unit)} = ${m.factor} PC`}</td></tr>`).join('')}</tbody>`;
     const orders = [...B.orders].reverse();
