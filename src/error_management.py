@@ -6,11 +6,17 @@ Business role: simulates the SAP IDoc monitoring layer.
     - message header record                   (SAP: table EDIDC)
     - status history                          (SAP: table EDIDS, transaction WE02)
 
-Day 5 will add: error details, duplicate detection and reprocessing (SAP: BD87).
+    - error details                           (SAP: status record texts)
+    - moving message files between the simulated ports
+
+Day 5 will add: duplicate detection and reprocessing (SAP: BD87).
 
 All functions receive an open connection, so they run inside the caller's
 transaction: if the business step fails, the status change is rolled back too.
 """
+
+import shutil
+from pathlib import Path
 
 from config import STATUS_TEXTS
 
@@ -70,6 +76,44 @@ def get_status_history(connection, docnum: str) -> list:
     rows = connection.execute(
         "SELECT status, status_text, created_at FROM message_status_log "
         "WHERE docnum = ? ORDER BY log_id",
+        (docnum,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def record_error(connection, docnum: str, code: str, description: str,
+                 segment: str = None, field: str = None, value: str = None) -> None:
+    """Store the detail of one error or warning of a message (code, segment, field, value)."""
+    connection.execute(
+        "INSERT INTO integration_errors (docnum, error_code, segment, field_name, field_value, description) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (docnum, code, segment, field, None if value is None else str(value), description),
+    )
+
+
+def move_message_file(file_path: Path, target_dir: Path) -> Path:
+    """Move a message file to another port folder (inbox -> archive / error...)."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / Path(file_path).name
+    shutil.move(str(file_path), str(target))
+    return target
+
+
+def list_messages(connection) -> list:
+    """Return all messages of a system, newest first (like the WE02 list)."""
+    rows = connection.execute(
+        "SELECT docnum, external_docnum, direction, message_type, sender_partner, "
+        "receiver_partner, reference_number, current_status, retry_count, updated_at "
+        "FROM edi_messages ORDER BY docnum"
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_errors(connection, docnum: str) -> list:
+    """Return the errors and warnings recorded for a message."""
+    rows = connection.execute(
+        "SELECT error_code, segment, field_name, field_value, description, resolved "
+        "FROM integration_errors WHERE docnum = ? ORDER BY error_id",
         (docnum,),
     ).fetchall()
     return [dict(row) for row in rows]

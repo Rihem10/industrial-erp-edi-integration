@@ -17,7 +17,9 @@ Segments used:
     E1EDK02   header references (001 = customer purchase order)
     E1EDP01   item: item number, quantity, unit, price
       E1EDP20 item schedule line: quantity, delivery date
-      E1EDP19 item object identification (001 = customer material number)
+      E1EDP19 item object identification (001 = customer material, 002 = supplier material)
+
+ORDRSP uses the SAME basic type ORDERS05, with message type ORDRSP.
 """
 
 import xml.etree.ElementTree as ET
@@ -130,6 +132,53 @@ def build_orders(purchase_order: dict, docnum: str, sender: dict, receiver: dict
         _segment(item_segment, "E1EDP19",
                  QUALF="001",                                  # 001 = customer material number
                  IDTNR=item["material_code"],
+                 KTEXT=item["description"])
+    return root
+
+
+# ---------------------------------------------------------------------
+# ORDRSP (order confirmation -> customer)
+# ---------------------------------------------------------------------
+def build_ordrsp(confirmation: dict, docnum: str, sender: dict, receiver: dict) -> ET.Element:
+    """
+    Build the ORDRSP message sent by the supplier after the sales order creation.
+
+    SAP equivalent: output type BA00 (medium 6 = EDI) of the sales order,
+    message type ORDRSP, basic type ORDERS05.
+
+    :param confirmation: dict built by supplier_erp with keys:
+        so_number, customer_po_number, currency, order_date,
+        sold_to_number, vendor_number, items (see supplier_erp)
+    """
+    root = ET.Element("ORDERS05")
+    idoc = ET.SubElement(root, "IDOC", BEGIN="1")
+
+    build_control_record(idoc, docnum, "ORDRSP", sender, receiver)
+
+    c = confirmation
+    _segment(idoc, "E1EDK01", CURCY=c["currency"], BELNR=c["so_number"])
+    _segment(idoc, "E1EDK03", IDDAT="012", DATUM=sap_date(c["order_date"]))
+    _segment(idoc, "E1EDKA1", PARVW="AG", PARTN=c["sold_to_number"])
+    _segment(idoc, "E1EDKA1", PARVW="LF", PARTN=c["vendor_number"], NAME1="INDUSPARTS Distribution")
+    # 001 = customer purchase order (lets the customer find its document)
+    _segment(idoc, "E1EDK02", QUALF="001", BELNR=c["customer_po_number"])
+    # 002 = supplier order number (the sales order created at the supplier)
+    _segment(idoc, "E1EDK02", QUALF="002", BELNR=c["so_number"], DATUM=sap_date(c["order_date"]))
+
+    for item in c["items"]:
+        item_segment = _segment(
+            idoc, "E1EDP01",
+            POSEX=str(item["customer_item_no"]).zfill(6),     # customer item number, echoed back
+            MENGE=sap_number(item["customer_qty"]),           # ordered quantity (customer unit)
+            MENEE=item["customer_unit"],
+            VPREI=f"{item['confirmed_price']:.3f}",            # confirmed price per customer unit
+            PEINH="1",
+        )
+        _segment(item_segment, "E1EDP20",
+                 WMENG=sap_number(item["confirmed_qty"]),      # CONFIRMED quantity (0 = rejected)
+                 EDATU=sap_date(item["confirmed_date"]))       # CONFIRMED date (empty if rejected)
+        _segment(item_segment, "E1EDP19", QUALF="001", IDTNR=item["customer_material"])
+        _segment(item_segment, "E1EDP19", QUALF="002", IDTNR=item["supplier_material"],
                  KTEXT=item["description"])
     return root
 

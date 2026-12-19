@@ -10,15 +10,18 @@ Business role:
     - sending of the purchase order by EDI   (SAP: output type NEU, medium 6
                                                 -> outbound IDoc ORDERS / ORDERS05)
 
-    Day 4 will add the ORDRSP reception (vendor confirmations, SAP table EKES).
+    - reception of the order confirmation    (SAP: process code ORDR /
+      ORDRSP and update of the PO               IDOC_INPUT_ORDRSP, vendor confirmations EKES)
 """
 
 from datetime import date, timedelta
 
 import edi_generator
 import error_management
-from config import OUTBOX_DIR, SYSTEMS
+from config import ARCHIVE_DIR, ERROR_DIR, OUTBOX_DIR, SYSTEMS
 from db import transaction
+from edi_parser import ParseError, parse_idoc
+from mapping_engine import iso_date, to_number
 
 SYSTEM = "customer"
 FIRST_PO_NUMBER = 4500000001          # standard SAP MM number range for purchase orders
@@ -233,6 +236,145 @@ def send_purchase_order(po_number: str) -> dict:
         )
 
     return {"docnum": docnum, "file_path": file_path}
+
+
+def _item_status(ordered_qty: float, confirmed_qty: float) -> str:
+    if confirmed_qty >= ordered_qty:
+        return "CONFIRMED"
+    if confirmed_qty > 0:
+        return "PARTIALLY_CONFIRMED"
+    return "REJECTED"
+
+
+def _global_status(item_statuses: list) -> str:
+    """Rule RG-14 (same rule as the supplier side)."""
+    if all(s == "CONFIRMED" for s in item_statuses):
+        return "CONFIRMED"
+    if all(s == "REJECTED" for s in item_statuses):
+        return "REJECTED"
+    return "PARTIALLY_CONFIRMED"
+
+
+def process_inbound_ordrsp(file_path) -> dict:
+    """
+    Process one ORDRSP file from the inbox and update the purchase order.
+
+    SAP equivalent: process code ORDR / IDOC_INPUT_ORDRSP. The confirmations
+    are stored per item (table EKES, tab "Confirmations" in ME22N).
+
+    Checks: known sender (RG-03), existing purchase order (RG-15),
+    price comparison (RG-13, warning only).
+    :return: dict with docnum, status, po_number, po_status, errors, warnings
+    """
+    own_system = SYSTEMS[SYSTEM]
+    result = {"docnum": None, "status": None, "po_number": None,
+              "po_status": None, "errors": [], "warnings": []}
+
+    try:
+        message = parse_idoc(file_path)
+        control = message["control"]
+    except ParseError as error:
+        message, control, parse_error = None, {}, str(error)
+
+    po_number = (message or {}).get("references", {}).get("001", {}).get("BELNR")
+    result["po_number"] = po_number
+
+    # Register the inbound message: status 64
+    with transaction(SYSTEM) as connection:
+        docnum = error_management.next_docnum(connection, own_system["docnum_prefix"])
+        error_management.register_message(
+            connection, docnum, direction="INBOUND", message_type="ORDRSP",
+            sender=control.get("SNDPRN") or "UNKNOWN", receiver=own_system["logical_system"],
+            reference=po_number, file_name=file_path.name, status="64",
+            external_docnum=control.get("DOCNUM"),
+        )
+    result["docnum"] = docnum
+
+    def fail(connection, code, description, status="51", segment=None, field=None, value=None):
+        error_management.record_error(connection, docnum, code, description, segment, field, value)
+        error_management.set_status(connection, docnum, status, f"{code}: {description}")
+        result["status"] = status
+        result["errors"].append(description)
+
+    with transaction(SYSTEM) as connection:
+        if message is None:
+            fail(connection, "ERR-STR-001", parse_error)
+        elif connection.execute("SELECT 1 FROM suppliers WHERE edi_partner_id = ?",
+                                (control.get("SNDPRN"),)).fetchone() is None:
+            fail(connection, "ERR-PRT-001", f"Sender {control.get('SNDPRN')} is not a known supplier.",
+                 status="56", segment="EDI_DC40", field="SNDPRN", value=control.get("SNDPRN"))
+        elif connection.execute("SELECT 1 FROM purchase_orders WHERE po_number = ?",
+                                (po_number,)).fetchone() is None:
+            fail(connection, "ERR-PO-001", f"Purchase order {po_number} does not exist.",
+                 segment="E1EDK02", field="BELNR", value=po_number)
+        else:
+            so_number = message["references"].get("002", {}).get("BELNR")
+            statuses = []
+            for item in message["items"]:
+                item_no = int(item.get("POSEX") or 0)
+                po_item = connection.execute(
+                    "SELECT * FROM purchase_order_items WHERE po_number = ? AND item_no = ?",
+                    (po_number, item_no),
+                ).fetchone()
+                if po_item is None:
+                    fail(connection, "ERR-PO-001", f"Item {item_no} does not exist in PO {po_number}.",
+                         segment="E1EDP01", field="POSEX", value=item.get("POSEX"))
+                    break
+
+                schedule = item["schedule_lines"][0] if item["schedule_lines"] else {}
+                confirmed_qty = to_number(schedule.get("WMENG")) or 0
+                confirmed_date = iso_date(schedule.get("EDATU"))
+                confirmed_price = to_number(item.get("VPREI"))
+
+                # Store the vendor confirmation (EKES)
+                connection.execute(
+                    "INSERT INTO po_confirmations (po_number, item_no, confirmed_qty, confirmed_date, "
+                    "confirmed_price, supplier_so_number, source_docnum) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (po_number, item_no, confirmed_qty, confirmed_date, confirmed_price, so_number, docnum),
+                )
+                status = _item_status(po_item["quantity"], confirmed_qty)
+                statuses.append(status)
+                connection.execute(
+                    "UPDATE purchase_order_items SET status = ? WHERE po_number = ? AND item_no = ?",
+                    (status, po_number, item_no),
+                )
+
+                # RG-13: price difference = warning, not an error
+                if confirmed_price is not None and abs(confirmed_price - po_item["net_price"]) > 0.0005:
+                    text = (f"Item {item_no}: confirmed price {confirmed_price:.3f} "
+                            f"differs from PO price {po_item['net_price']:.3f}.")
+                    error_management.record_error(connection, docnum, "WRN-PRC-001", text,
+                                                  "E1EDP01", "VPREI", confirmed_price)
+                    result["warnings"].append(text)
+
+            if result["status"] is None:                  # no error in the items
+                po_status = _global_status(statuses)
+                connection.execute("UPDATE purchase_orders SET status = ? WHERE po_number = ?",
+                                   (po_status, po_number))
+                error_management.set_status(
+                    connection, docnum, "53",
+                    f"Confirmations posted, PO {po_number} = {po_status}"
+                    + (f" ({len(result['warnings'])} warning(s))" if result["warnings"] else ""),
+                )
+                result.update(status="53", po_status=po_status)
+
+    target = ARCHIVE_DIR if result["status"] == "53" else ERROR_DIR
+    error_management.move_message_file(file_path, target)
+    return result
+
+
+def get_confirmations(po_number: str) -> list:
+    """Return the vendor confirmations of a purchase order (SAP: EKES)."""
+    with transaction(SYSTEM) as connection:
+        rows = connection.execute(
+            "SELECT c.*, i.material_code, i.quantity AS ordered_qty, i.unit, i.net_price, "
+            "       i.requested_date, i.status AS item_status "
+            "FROM po_confirmations c JOIN purchase_order_items i "
+            "  ON i.po_number = c.po_number AND i.item_no = c.item_no "
+            "WHERE c.po_number = ? ORDER BY c.item_no",
+            (po_number,),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def print_purchase_order(po_number: str) -> None:
