@@ -28,7 +28,9 @@ CREATE TABLE IF NOT EXISTS materials (
     base_unit      TEXT NOT NULL,
     unit_price     REAL NOT NULL CHECK (unit_price >= 0), -- prix de vente par unité de base
     stock_qty      REAL NOT NULL DEFAULT 0 CHECK (stock_qty >= 0),
-    reserved_qty   REAL NOT NULL DEFAULT 0 CHECK (reserved_qty >= 0)
+    reserved_qty   REAL NOT NULL DEFAULT 0 CHECK (reserved_qty >= 0),
+    replenishment_days INTEGER CHECK (replenishment_days IS NULL OR replenishment_days > 0)
+                                                          -- days to restock; NULL = no replenishment planned
 );
 
 -- Partenaires EDI autorisés  (SAP : profil partenaire, transaction WE20)
@@ -120,7 +122,7 @@ CREATE TABLE IF NOT EXISTS sales_orders (
     created_at          TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
--- Postes de la commande client  (SAP : VBAP + échéances VBEP)
+-- Postes de la commande client  (SAP : VBAP + échéances VBEP, ici 2 échéances au plus)
 CREATE TABLE IF NOT EXISTS sales_order_items (
     so_number          TEXT NOT NULL REFERENCES sales_orders (so_number) ON DELETE CASCADE,
     item_no            INTEGER NOT NULL CHECK (item_no > 0),   -- POSNR
@@ -133,8 +135,10 @@ CREATE TABLE IF NOT EXISTS sales_order_items (
     net_price          REAL NOT NULL CHECK (net_price >= 0),
     requested_date     TEXT NOT NULL,
     confirmed_date     TEXT,                                   -- NULL si rejeté
+    backorder_qty      REAL NOT NULL DEFAULT 0 CHECK (backorder_qty >= 0),   -- 2nd schedule line (reliquat)
+    backorder_date     TEXT,                                   -- date of the 2nd schedule line
     status             TEXT NOT NULL
                        CHECK (status IN ('CONFIRMED', 'PARTIALLY_CONFIRMED', 'REJECTED')),
     PRIMARY KEY (so_number, item_no),
-    CHECK (confirmed_qty <= ordered_qty)
+    CHECK (confirmed_qty + backorder_qty <= ordered_qty)
 );

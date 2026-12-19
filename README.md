@@ -1,7 +1,7 @@
 # Flux EDI intersociétés ORDERS / ORDRSP — Simulateur d'intégration ERP
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-13%2F13_passed-1f9d55)
+[![tests](https://github.com/Rihem10/industrial-erp-edi-integration/actions/workflows/tests.yml/badge.svg)](https://github.com/Rihem10/industrial-erp-edi-integration/actions/workflows/tests.yml)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
 ![Type](https://img.shields.io/badge/projet-p%C3%A9dagogique-orange)
 
@@ -28,7 +28,7 @@ cd industrial-erp-edi-integration
 python src/main.py scenarios          # 7 scénarios métier + ouverture du moniteur HTML
 python src/main.py demo               # un bon de commande suivi étape par étape
 python src/main.py                    # menu interactif (13 options)
-python tests/test_integration.py      # 13 tests + reports/test_report.md
+python tests/test_integration.py      # 14 tests + reports/test_report.md
 ```
 
 ## Le flux
@@ -55,16 +55,19 @@ sequenceDiagram
 | ERP A (MM) | Bons de commande, envoi ORDERS, réception des confirmations, avertissements d'écart de prix et de date | ME21N, ME23N, sortie NEU, EKES |
 | Messages | XML inspirés d'ORDERS05 : `EDI_DC40`, `E1EDK01`, `E1EDK14`, `E1EDK03`, `E1EDKA1`, `E1EDK02`, `E1EDP01`, `E1EDP20`, `E1EDP19` | ORDERS / ORDRSP |
 | Mapping | Partenaires, articles client → fournisseur, unités (BOX → PC), dates | WE20, EDPAR, KNMT (VD51) |
-| ERP B (SD) | Validation, contrôle de disponibilité avec réservation, commande client, confirmation totale / partielle / rejet | `IDOC_INPUT_ORDERS`, VA01, ATP, BA00 |
+| ERP B (SD) | Validation, contrôle de disponibilité avec réservation, commande client, confirmation totale / partielle / rejet, **reliquat en 2ᵉ échéance** | `IDOC_INPUT_ORDERS`, VA01, ATP, VBEP, BA00 |
 | Supervision | Statuts 30 / 03 / 64 / 53 / 51 / 56 / 68, historique, détail des erreurs, doublons, **retraitement** | WE02, EDIDS, BD87 |
 | Décisions métier | Qui traite une confirmation partielle, un rejet, un écart de prix, une date décalée ; quand une commande est « confirmée » | [Spécifications, 7.1 et 7.2](documentation/functional_specifications.md) |
 
-## Scénarios testés — 13 / 13
+## Scénarios testés — 14 / 14
+
+Les tests sont lancés automatiquement par GitHub à chaque envoi de code (Python 3.10 et 3.14) : voir le badge **tests** ci-dessus et l'onglet [Actions](https://github.com/Rihem10/industrial-erp-edi-integration/actions).
+
 
 | # | Scénario | Résultat attendu |
 |---|---|---|
 | T1 | Confirmation totale | Bon de commande `CONFIRMED` |
-| T2 | Confirmation partielle (8 commandés, stock 5) | 5 confirmés, `PARTIALLY_CONFIRMED` |
+| T2 | Confirmation partielle (50 commandés, stock 40, pas de réapprovisionnement) | 40 confirmés, `PARTIALLY_CONFIRMED` |
 | T3 | Rejet (stock 0) | Quantité confirmée 0, `REJECTED` |
 | T4 | Article sans correspondance | 51 · ERR-MAT-001 · aucune commande client |
 | T5 | Émetteur inconnu | 56 · ERR-PRT-001 |
@@ -76,6 +79,7 @@ sequenceDiagram
 | T11 | Écart de prix | 53 + WRN-PRC-001 |
 | T12 | Retraitement interdit (53 ou 68) | Refus |
 | T13 | Date confirmée plus tardive que la date demandée | 53 + WRN-DAT-001 |
+| T14 | Reliquat (8 commandés, stock 5, réapprovisionnement en 21 jours) | 2 échéances : 5 maintenant + 3 plus tard, `CONFIRMED` |
 
 Rapport : [`reports/test_report.md`](reports/test_report.md) · Traçabilité besoin → exigence → règle → test : [plan de test](documentation/test_plan.md).
 
@@ -96,7 +100,7 @@ Deux bases SQLite **séparées**, une par ERP : comme deux vrais systèmes, ERP 
 
 | Document | Contenu |
 |---|---|
-| [Spécifications fonctionnelles](documentation/functional_specifications.md) | AS-IS / TO-BE, données de référence, 17 règles de gestion, **décisions métier**, statuts, codes d'erreur |
+| [Spécifications fonctionnelles](documentation/functional_specifications.md) | AS-IS / TO-BE, données de référence, 18 règles de gestion, **décisions métier**, statuts, codes d'erreur |
 | [Flux de processus](documentation/process_flow.md) | Diagrammes de séquence, logigrammes, RACI |
 | [Mapping EDI](documentation/edi_mapping.xlsx) | Champ par champ : source, cible, règle, référence SAP ([CSV](documentation/edi_mapping.csv)) |
 | [Plan de test](documentation/test_plan.md) | Cas de test, matrice de traçabilité, stratégie d'erreurs |
@@ -106,8 +110,8 @@ Deux bases SQLite **séparées**, une par ERP : comme deux vrais systèmes, ERP 
 
 ## Limites et évolutions
 
-Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV), facture (INVOIC), confirmations successives d'un même poste, ATP complet, validation XSD, sécurité du transport (AS2, SFTP).
+Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV), facture (INVOIC), ORDRSP successives pour une même commande, ATP complet, validation XSD, sécurité du transport (AS2, SFTP).
 
 ---
 
-**Auteur :** Rihem Ben Othmen — génie industriel, ENIB · Projet portfolio préparé pour le sujet de PFE *« Conception et mise en œuvre d'un flux EDI intersociétés par IDocs ORDERS / ORDRSP entre deux systèmes SAP S/4HANA »*.
+**Auteur :** Rihem Ben Othmen · Simulation pédagogique d'un flux EDI intersociétés (XML inspiré des IDocs ORDERS / ORDRSP) entre deux systèmes ERP — logique SAP MM/SD, Python, SQLite.

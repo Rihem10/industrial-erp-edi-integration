@@ -103,11 +103,13 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(customer_erp.get_confirmations(po)[0]["confirmed_qty"], 100)
 
     def test_T02_partial_confirmation(self):
-        """T2 - Partial confirmation: 8 PC, stock 5 -> 5 confirmed, PO PARTIALLY_CONFIRMED"""
-        po = send_order([("MEC-MOT-075", 8)])
+        """T2 - Partial confirmation: 50 PC, stock 40, no replenishment -> 40 confirmed, PARTIALLY_CONFIRMED"""
+        po = send_order([("MEC-VRN-D50", 50)])
         round_trip()
+        confirmations = customer_erp.get_confirmations(po)
         self.assertEqual(customer_erp.get_purchase_order(po)["status"], "PARTIALLY_CONFIRMED")
-        self.assertEqual(customer_erp.get_confirmations(po)[0]["confirmed_qty"], 5)
+        self.assertEqual(len(confirmations), 1)
+        self.assertEqual(confirmations[0]["confirmed_qty"], 40)
 
     def test_T03_rejected_order(self):
         """T3 - Rejected order: stock 0 -> confirmed quantity 0, PO REJECTED"""
@@ -219,6 +221,21 @@ class IntegrationTests(unittest.TestCase):
         confirmation = customer_erp.get_confirmations(po)[0]
         self.assertGreater(confirmation["confirmed_date"], tomorrow)
         self.assertEqual(customer_erp.get_purchase_order(po)["status"], "CONFIRMED")
+
+
+    def test_T14_backorder_second_schedule_line(self):
+        """T14 - 8 motors, stock 5, restock in 21 days -> 2 schedule lines (5 + 3), PO CONFIRMED + WRN-DAT-001"""
+        po = send_order([("MEC-MOT-075", 8)])
+        supplier_result, customer_result = round_trip()
+
+        item = supplier_erp.get_sales_order(supplier_result["so_number"])["items"][0]
+        self.assertEqual((item["confirmed_qty"], item["backorder_qty"]), (5, 3))
+        self.assertGreater(item["backorder_date"], item["confirmed_date"])
+
+        lines = customer_erp.get_confirmations(po)
+        self.assertEqual([line["confirmed_qty"] for line in lines], [5, 3])
+        self.assertEqual(customer_erp.get_purchase_order(po)["status"], "CONFIRMED")
+        self.assertIn("WRN-DAT-001", error_codes("customer", customer_result["docnum"]))
 
 
 # ---------------------------------------------------------------------

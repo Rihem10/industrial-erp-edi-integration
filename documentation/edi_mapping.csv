@@ -25,7 +25,7 @@ ORDRSP;E1EDK02;001;BELNR;N° du bon de commande client;sales_orders.customer_po_
 ORDRSP;E1EDK02;002;BELNR;N° de commande du fournisseur;sales_orders.so_number;po_confirmations.supplier_so_number;Copie;EKES-XBLNR (référence)
 ORDRSP;E1EDP01;;POSEX;N° de poste client;sales_order_items.customer_item_no;po_confirmations.item_no;000010 → 10;EKES-EBELP
 ORDRSP;E1EDP01;;VPREI;Prix confirmé (par unité client);materials.unit_price × facteur;po_confirmations.confirmed_price;Écart ≠ prix du bon de commande → WRN-PRC-001;—
-ORDRSP;E1EDP20;;WMENG;Quantité confirmée (unité client);sales_order_items.confirmed_qty ÷ facteur;po_confirmations.confirmed_qty;0 = poste rejeté;EKES-MENGE
+ORDRSP;E1EDP20;;WMENG;Quantité confirmée (unité client);sales_order_items.confirmed_qty ÷ facteur;po_confirmations.confirmed_qty;"Une échéance par segment ; jusqu'à 2 segments (disponible + reliquat). 0 = poste rejeté";EKES-MENGE
 ORDRSP;E1EDP20;;EDATU;Date confirmée;sales_order_items.confirmed_date;po_confirmations.confirmed_date;"max(date souhaitée, aujourd'hui + 3 j) ; vide si rejeté ; postérieure à la date demandée → WRN-DAT-001";EKES-EINDT
 ORDRSP;E1EDP19;001;IDTNR;Code article client;sales_order_items.customer_material;Contrôle;Copie;—
 ORDRSP;E1EDP19;002;IDTNR;Code article fournisseur;sales_order_items.material_code;Information;Copie;KNMT

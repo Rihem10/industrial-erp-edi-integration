@@ -3,7 +3,7 @@
 | Élément | Valeur |
 |---|---|
 | Document | Ce qui est simulé, ce qui exigerait un vrai SAP S/4HANA |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 19/12/2026 |
 
 > Ce projet **ne configure aucun système SAP**. Il reproduit la **logique métier et la logique d'intégration** d'un flux ALE/EDI ORDERS / ORDRSP, pour démontrer la compréhension des processus, des données et des contrôles. Ce document sépare clairement ce qui est démontré de ce qui reste à faire dans un vrai SAP.
@@ -28,7 +28,8 @@
 | Domaine commercial | EDSDC (VOE2) | Segment `E1EDK14` informatif, non utilisé | Absent |
 | Correspondance d'articles | Fiche info client-article KNMT (VD51) | Table `material_mapping` | Logique respectée |
 | Conversion d'unités | Unités ISO dans l'IDoc, conversion par la fiche article | Facteur de conversion dans `material_mapping` | Simplifié |
-| Disponibilité | ATP : stock, entrées planifiées, délais, règles de contrôle | Stock − réservé, délai minimal de 3 jours | Simplifié |
+| Disponibilité | ATP : stock, entrées planifiées, délais, règles de contrôle | Stock − réservé, délai minimal de 3 jours, délai de réapprovisionnement par article | Simplifié |
+| Échéances | Plusieurs échéances par poste (VBEP), renvoyées dans plusieurs `E1EDP20` ; plusieurs lignes de confirmation (EKES) chez le client | Jusqu'à 2 échéances par poste (disponible + reliquat), 2 segments `E1EDP20`, 2 lignes dans `po_confirmations` | Logique respectée |
 | Commande client | VA01 : VBAK, VBAP, VBEP, détermination de prix, partenaires | Tables `sales_orders` / `sales_order_items` | Simplifié |
 | Confirmation | Message BA00, média 6 → ORDRSP | `send_ordrsp()` | Logique respectée |
 | Traitement entrant ORDRSP | Code de traitement ORDR → `IDOC_INPUT_ORDRSP` | `customer_erp.process_inbound_ordrsp()` | Logique respectée |

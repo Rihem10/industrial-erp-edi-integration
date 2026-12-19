@@ -18,15 +18,18 @@ INSERT INTO partner_mapping (sender_partner, external_number, customer_id)
 VALUES ('MECCLNT100', '100210', '100210');
 
 -- Articles du fournisseur, tarif et stock
--- Stocks volontaires : IND-MTR-075 = 5 (confirmation partielle), IND-BLT-A40 = 0 (rejet)
-INSERT INTO materials (material_code, description, base_unit, unit_price, stock_qty, reserved_qty) VALUES
-    ('IND-BRG-6205',  'Deep groove ball bearing 6205-2RS', 'PC',   4.850,  500, 0),
-    ('IND-CYL-50200', 'Pneumatic cylinder D50 x 200',      'PC', 185.000,   40, 0),
-    ('IND-SNS-M8PNP', 'Inductive sensor M8 PNP',           'PC',  62.500,  120, 0),
-    ('IND-MTR-075',   'Induction motor 0.75 kW',           'PC', 410.000,    5, 0),
-    ('IND-BLT-A40',   'V-belt A40',                        'PC',  18.900,    0, 0),
-    ('IND-SEL-O25',   'O-ring 25x3 NBR',                   'PC',   0.750, 2000, 0),
-    ('IND-FLT-H10',   'Hydraulic filter 10 micron',        'PC',  95.000,   60, 0);
+-- Stocks volontaires :
+--   IND-MTR-075   = 5, réapprovisionné en 21 jours -> reliquat confirmé à une 2e date (2 échéances)
+--   IND-CYL-50200 = 40, pas de réapprovisionnement -> au-delà de 40 : confirmation partielle
+--   IND-BLT-A40   = 0, pas de réapprovisionnement  -> rejet
+INSERT INTO materials (material_code, description, base_unit, unit_price, stock_qty, reserved_qty, replenishment_days) VALUES
+    ('IND-BRG-6205',  'Deep groove ball bearing 6205-2RS', 'PC',   4.850,  500, 0, NULL),
+    ('IND-CYL-50200', 'Pneumatic cylinder D50 x 200',      'PC', 185.000,   40, 0, NULL),
+    ('IND-SNS-M8PNP', 'Inductive sensor M8 PNP',           'PC',  62.500,  120, 0, NULL),
+    ('IND-MTR-075',   'Induction motor 0.75 kW',           'PC', 410.000,    5, 0, 21),
+    ('IND-BLT-A40',   'V-belt A40',                        'PC',  18.900,    0, 0, NULL),
+    ('IND-SEL-O25',   'O-ring 25x3 NBR',                   'PC',   0.750, 2000, 0, NULL),
+    ('IND-FLT-H10',   'Hydraulic filter 10 micron',        'PC',  95.000,   60, 0, NULL);
 
 -- Correspondance articles client → fournisseur (≈ KNMT / VD51)
 -- Volontairement ABSENTE : MEC-FLT-H10 → IND-FLT-H10 (créée pendant le test T9)

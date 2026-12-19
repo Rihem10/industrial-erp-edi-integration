@@ -334,18 +334,29 @@ def process_inbound_ordrsp(file_path, docnum: str = None) -> dict:
                          segment="E1EDP01", field="POSEX", value=item.get("POSEX"))
                     break
 
-                schedule = item["schedule_lines"][0] if item["schedule_lines"] else {}
-                confirmed_qty = to_number(schedule.get("WMENG")) or 0
-                confirmed_date = iso_date(schedule.get("EDATU"))
                 confirmed_price = to_number(item.get("VPREI"))
+                schedule_lines = item["schedule_lines"] or [{}]
 
-                # Store the vendor confirmation (EKES)
-                connection.execute(
-                    "INSERT INTO po_confirmations (po_number, item_no, confirmed_qty, confirmed_date, "
-                    "confirmed_price, supplier_so_number, source_docnum) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (po_number, item_no, confirmed_qty, confirmed_date, confirmed_price, so_number, docnum),
-                )
-                status = _item_status(po_item["quantity"], confirmed_qty)
+                # Store one vendor confirmation per schedule line (EKES: one line per confirmation)
+                total_confirmed = 0
+                for line in schedule_lines:
+                    line_qty = to_number(line.get("WMENG")) or 0
+                    line_date = iso_date(line.get("EDATU"))
+                    total_confirmed += line_qty
+                    connection.execute(
+                        "INSERT INTO po_confirmations (po_number, item_no, confirmed_qty, confirmed_date, "
+                        "confirmed_price, supplier_so_number, source_docnum) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (po_number, item_no, line_qty, line_date, confirmed_price, so_number, docnum),
+                    )
+                    # RG-17: a confirmed date later than requested = warning for the buyer (MRP impact)
+                    if line_qty > 0 and line_date and po_item["requested_date"] and line_date > po_item["requested_date"]:
+                        text = (f"Item {item_no}: {line_qty:g} {po_item['unit']} confirmed on {line_date}, "
+                                f"later than requested date {po_item['requested_date']}.")
+                        error_management.record_error(connection, docnum, "WRN-DAT-001", text,
+                                                      "E1EDP20", "EDATU", line_date)
+                        result["warnings"].append(text)
+
+                status = _item_status(po_item["quantity"], total_confirmed)
                 statuses.append(status)
                 connection.execute(
                     "UPDATE purchase_order_items SET status = ? WHERE po_number = ? AND item_no = ?",
@@ -358,14 +369,6 @@ def process_inbound_ordrsp(file_path, docnum: str = None) -> dict:
                             f"differs from PO price {po_item['net_price']:.3f}.")
                     error_management.record_error(connection, docnum, "WRN-PRC-001", text,
                                                   "E1EDP01", "VPREI", confirmed_price)
-                    result["warnings"].append(text)
-
-                # RG-17: confirmed date later than requested = warning for the buyer (MRP impact)
-                if confirmed_date and po_item["requested_date"] and confirmed_date > po_item["requested_date"]:
-                    text = (f"Item {item_no}: confirmed date {confirmed_date} is later than "
-                            f"requested date {po_item['requested_date']}.")
-                    error_management.record_error(connection, docnum, "WRN-DAT-001", text,
-                                                  "E1EDP20", "EDATU", confirmed_date)
                     result["warnings"].append(text)
 
             if result["status"] is None:                  # no error in the items
@@ -392,7 +395,7 @@ def get_confirmations(po_number: str) -> list:
             "       i.requested_date, i.status AS item_status "
             "FROM po_confirmations c JOIN purchase_order_items i "
             "  ON i.po_number = c.po_number AND i.item_no = c.item_no "
-            "WHERE c.po_number = ? ORDER BY c.item_no",
+            "WHERE c.po_number = ? ORDER BY c.item_no, c.confirmation_id",
             (po_number,),
         ).fetchall()
     return [dict(row) for row in rows]

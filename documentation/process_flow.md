@@ -133,10 +133,12 @@ flowchart TD
 ```mermaid
 flowchart LR
     Q[Quantité convertie en unité fournisseur] --> D{Stock disponible ?}
-    D -- "stock ≥ quantité" --> C1[Confirmé en totalité · CONFIRMED]
-    D -- "0 < stock < quantité" --> C2[Stock confirmé · PARTIALLY_CONFIRMED]
-    D -- "stock = 0" --> C3[Quantité confirmée 0 · REJECTED]
-    C1 & C2 --> DT[Date confirmée = max date souhaitée, aujourd'hui + 3 jours]
+    D -- "stock ≥ quantité" --> C1[1 échéance · CONFIRMED]
+    D -- "stock < quantité" --> R{Réapprovisionnement planifié ?}
+    R -- Oui --> C4[2 échéances : disponible maintenant + reliquat à J + délai · CONFIRMED]
+    R -- "Non, stock > 0" --> C2[Stock confirmé · PARTIALLY_CONFIRMED]
+    R -- "Non, stock = 0" --> C3[Quantité confirmée 0 · REJECTED]
+    C1 & C2 & C4 --> DT[Date de la 1re échéance = max date souhaitée, aujourd'hui + 3 jours]
 ```
 
 ### 3.4 Traitement entrant ORDRSP (ERP A)

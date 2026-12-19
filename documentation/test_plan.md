@@ -3,7 +3,7 @@
 | Élément | Valeur |
 |---|---|
 | Document | Plan de test et cahier de recette |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 19/12/2026 |
 | Script | `tests/test_integration.py` |
 | Rapport | [`reports/test_report.md`](../reports/test_report.md) |
@@ -32,7 +32,8 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | Article client | Article fournisseur | Stock | Rôle |
 |---|---|---|---|
 | MEC-RLT-6205 | IND-BRG-6205 | 500 | Cas nominal |
-| MEC-MOT-075 | IND-MTR-075 | 5 | Confirmation partielle |
+| MEC-MOT-075 | IND-MTR-075 | 5 (réappro. 21 j) | Reliquat en 2ᵉ échéance |
+| MEC-VRN-D50 | IND-CYL-50200 | 40 | Confirmation partielle |
 | MEC-CRR-A40 | IND-BLT-A40 | 0 | Rejet |
 | MEC-CPT-IND8 | IND-SNS-M8PNP | 120 | Écart de prix (60,000 / 62,500) |
 | MEC-JNT-T25 | IND-SEL-O25 | 2 000 | Conversion BOX → PC (×100) |
@@ -43,7 +44,7 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | ID | Scénario | Préparation / injection | Résultat attendu | Statut |
 |---|---|---|---|---|
 | T1 | Confirmation totale | 100 × MEC-RLT-6205 | ORDERS 53, ORDRSP 53, bon de commande `CONFIRMED`, 100 confirmés | ✅ |
-| T2 | Confirmation partielle | 8 × MEC-MOT-075 | 5 confirmés, bon de commande `PARTIALLY_CONFIRMED` | ✅ |
+| T2 | Confirmation partielle | 50 × MEC-VRN-D50 (stock 40, pas de réapprovisionnement) | 40 confirmés, une seule ligne de confirmation, bon de commande `PARTIALLY_CONFIRMED` | ✅ |
 | T3 | Rejet | 20 × MEC-CRR-A40 | Quantité 0, date vide, bon de commande `REJECTED` | ✅ |
 | T4 | Article sans correspondance | 10 × MEC-FLT-H10 | Statut 51, ERR-MAT-001, 0 commande client | ✅ |
 | T5 | Émetteur inconnu | `SNDPRN` remplacé par `UNKNOWN01` | Statut 56, ERR-PRT-001 | ✅ |
@@ -55,6 +56,7 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | T11 | Écart de prix | 10 × MEC-CPT-IND8 | ORDRSP au statut 53 + WRN-PRC-001 | ✅ |
 | T12 | Retraitement interdit | Retraitement d'un message 53, puis d'un message 68 | Refus (`ReprocessingError`) dans les deux cas | ✅ |
 | T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain ; délai minimal du fournisseur : 3 jours | ORDRSP au statut 53 + WRN-DAT-001, date confirmée > date demandée, bon de commande `CONFIRMED` | ✅ |
+| T14 | Reliquat en 2ᵉ échéance | 8 × MEC-MOT-075 (stock 5, réapprovisionnement 21 jours) | Commande client 5 + 3 en reliquat (2ᵉ date plus tardive) ; deux lignes de confirmation chez le client ; bon de commande `CONFIRMED` + WRN-DAT-001 | ✅ |
 
 ## 5. Traçabilité règles de gestion ↔ tests
 
@@ -69,7 +71,8 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | RG-09 / 10 / 11 | Confirmation totale / partielle / rejet | T1, T2, T3 |
 | RG-12 | Date confirmée ≥ aujourd'hui + 3 jours | T13 (vérifie explicitement le décalage) |
 | RG-13 | Écart de prix = avertissement | T11 |
-| RG-17 | Date confirmée plus tardive = avertissement | T13 |
+| RG-17 | Date confirmée plus tardive = avertissement | T13, T14 |
+| RG-18 | Reliquat en 2ᵉ échéance | T14 |
 | RG-14 | Statut global de la commande | T1, T2, T3 |
 | RG-16 | Tout ou rien | T4, T6 (aucune commande client créée) |
 | EF-S03 / S04 | Retraitement autorisé (51) / interdit (68) | T9, T12 |
@@ -83,6 +86,7 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | P5 · Unités différentes | EF-M03 | — | T10 | ✅ 3 BOX → 300 PC → 3 BOX confirmées |
 | P3 · Confirmations visibles chez le client | EF-A04, EF-A05, EF-A06 | RG-10, RG-11, RG-14 | T1, T2, T3 | ✅ `CONFIRMED`, `PARTIALLY_CONFIRMED`, `REJECTED` |
 | P3 · Planification sur des dates fiables | EF-A09 | RG-12, RG-17 | T13 | ✅ Date décalée enregistrée + WRN-DAT-001 |
+| P3 · Savoir quand arrive le reste | EF-B07 | RG-18 | T14 | ✅ Deux échéances 5 + 3, chacune avec sa date |
 | Maîtrise des prix | EF-A07 | RG-13 | T11 | ✅ 53 + WRN-PRC-001, prix du bon de commande inchangé |
 | Fiabiliser les données reçues | EF-B02 | RG-03, RG-06, RG-07, RG-16 | T5, T6, T7 | ✅ 56 / 51, aucune commande client créée |
 | P4 · Traçabilité | EF-E03, EF-E05, EF-S01 | RG-02 | T8 | ✅ Doublon au statut 68, historique complet |
@@ -96,7 +100,7 @@ Le détail de chaque exécution figure dans [`reports/test_report.md`](../report
 python tests/test_integration.py
 ```
 
-Critère d'acceptation : **13 tests réussis sur 13**. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
+Critère d'acceptation : **14 tests réussis sur 14**. Les tests sont aussi lancés automatiquement par GitHub à chaque envoi de code (intégration continue, Python 3.10 et 3.14) : voir l'onglet **Actions** du dépôt. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
 
 ## 8. Stratégie de gestion des erreurs
 

@@ -36,17 +36,23 @@ MIN_LEAD_TIME_DAYS = 3          # rule RG-12: confirmed date >= today + 3 days
 # ---------------------------------------------------------------------
 def check_availability(connection, item: dict) -> dict:
     """
-    Rules RG-09 to RG-12: decide the confirmed quantity and date of one item.
+    Rules RG-09 to RG-12 and RG-18: decide the confirmed schedule lines of one item.
 
     available = stock - already reserved quantity
-    - available >= ordered      -> CONFIRMED (full quantity)
-    - 0 < available < ordered   -> PARTIALLY_CONFIRMED (available quantity)
-    - available = 0             -> REJECTED (quantity 0, no date)
+    - available >= ordered          -> CONFIRMED, one schedule line
+    - available < ordered and the material is replenished (replenishment_days):
+        line 1 = available quantity at the normal date (if any)
+        line 2 = remaining quantity (backorder) at today + replenishment_days
+                                    -> CONFIRMED, quantity fully confirmed in two deliveries
+    - available < ordered, no replenishment planned:
+        0 < available               -> PARTIALLY_CONFIRMED (the rest is not confirmed)
+        available = 0               -> REJECTED (quantity 0, no date)
 
     Quantities are confirmed in whole customer units (e.g. full boxes of 100 PC).
+    Only the available part is reserved; a backorder is a promise on future stock.
     """
     stock = connection.execute(
-        "SELECT stock_qty, reserved_qty FROM materials WHERE material_code = ?",
+        "SELECT stock_qty, reserved_qty, replenishment_days FROM materials WHERE material_code = ?",
         (item["supplier_material"],),
     ).fetchone()
     available = max(stock["stock_qty"] - stock["reserved_qty"], 0)
@@ -54,21 +60,27 @@ def check_availability(connection, item: dict) -> dict:
     factor = item["conversion_factor"]
     available_in_full_units = (available // factor) * factor
     confirmed_qty = min(item["supplier_qty"], available_in_full_units)
+    remaining = item["supplier_qty"] - confirmed_qty
 
-    if confirmed_qty >= item["supplier_qty"]:
+    earliest = date.today() + timedelta(days=MIN_LEAD_TIME_DAYS)
+    requested = date.fromisoformat(item["requested_date"]) if item["requested_date"] else earliest
+    confirmed_date = max(requested, earliest).isoformat() if confirmed_qty > 0 else None
+
+    backorder_qty, backorder_date = 0, None
+    if remaining > 0 and stock["replenishment_days"]:
+        backorder_qty = remaining
+        restock = date.today() + timedelta(days=stock["replenishment_days"])
+        backorder_date = max(requested, restock).isoformat()
+
+    if confirmed_qty + backorder_qty >= item["supplier_qty"]:
         status = "CONFIRMED"
     elif confirmed_qty > 0:
         status = "PARTIALLY_CONFIRMED"
     else:
         status = "REJECTED"
 
-    confirmed_date = None
-    if confirmed_qty > 0:
-        earliest = date.today() + timedelta(days=MIN_LEAD_TIME_DAYS)
-        requested = date.fromisoformat(item["requested_date"]) if item["requested_date"] else earliest
-        confirmed_date = max(requested, earliest).isoformat()
-
-    return {"confirmed_qty": confirmed_qty, "status": status, "confirmed_date": confirmed_date}
+    return {"confirmed_qty": confirmed_qty, "confirmed_date": confirmed_date,
+            "backorder_qty": backorder_qty, "backorder_date": backorder_date, "status": status}
 
 
 def global_status(item_statuses: list) -> str:
@@ -119,12 +131,23 @@ def create_sales_order(connection, mapped: dict, source_docnum: str) -> dict:
         connection.execute(
             "INSERT INTO sales_order_items (so_number, item_no, customer_item_no, material_code, "
             "customer_material, ordered_qty, confirmed_qty, unit, net_price, requested_date, "
-            "confirmed_date, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "confirmed_date, backorder_qty, backorder_date, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (so_number, item_no, item["customer_item_no"], item["supplier_material"],
              item["customer_material"], item["supplier_qty"], atp["confirmed_qty"],
              item["supplier_unit"], item["supplier_price"] / item["conversion_factor"],
-             item["requested_date"], atp["confirmed_date"], atp["status"]),
+             item["requested_date"], atp["confirmed_date"], atp["backorder_qty"],
+             atp["backorder_date"], atp["status"]),
         )
+        # Schedule lines sent back in the ORDRSP (E1EDP20), in the CUSTOMER's unit
+        factor = item["conversion_factor"]
+        schedule_lines = []
+        if atp["confirmed_qty"] > 0:
+            schedule_lines.append({"qty": atp["confirmed_qty"] / factor, "date": atp["confirmed_date"]})
+        if atp["backorder_qty"] > 0:
+            schedule_lines.append({"qty": atp["backorder_qty"] / factor, "date": atp["backorder_date"]})
+        if not schedule_lines:                                  # rejected: one line, quantity 0
+            schedule_lines.append({"qty": 0, "date": None})
         confirmation_items.append({
             "customer_item_no": item["customer_item_no"],
             "customer_material": item["customer_material"],
@@ -133,8 +156,7 @@ def create_sales_order(connection, mapped: dict, source_docnum: str) -> dict:
             "customer_qty": item["customer_qty"],
             "customer_unit": item["customer_unit"],
             # back to the customer's unit: 300 PC confirmed = 3 BOX
-            "confirmed_qty": atp["confirmed_qty"] / item["conversion_factor"],
-            "confirmed_date": atp["confirmed_date"],
+            "schedule_lines": schedule_lines,
             "confirmed_price": item["supplier_price"],
             "status": atp["status"],
         })

@@ -79,7 +79,7 @@ flowchart LR
 | `src/edi_transport.py` | Transfert outbox → inbox, aiguillage par type de message, **retraitement** | Port, profil partenaire WE20, **BD87** |
 | `src/monitor.py` | Tableau de bord HTML : indicateurs, messages, historiques, erreurs, contenu XML | WE02 / WE05 |
 | `src/main.py` | Menu interactif (13 options), démonstration, chargement des scénarios | Écran utilisateur (SAP GUI) |
-| `tests/test_integration.py` | 13 tests d'intégration automatisés (T1 à T13) + rapport Markdown | Cahier de recette |
+| `tests/test_integration.py` | 14 tests d'intégration automatisés (T1 à T14) + rapport Markdown, lancés aussi par GitHub Actions | Cahier de recette |
 
 ---
 
@@ -104,6 +104,7 @@ industrial-erp-edi-integration/
 │   ├── schema_supplier.sql
 │   ├── seed_customer.sql
 │   └── seed_supplier.sql
+├── .github/workflows/tests.yml    # tests automatiques à chaque push (GitHub Actions)
 ├── data/                         # bases générées (non versionnées)
 ├── messages/
 │   ├── samples/                  # ORDERS05_sample.xml, ORDRSP_sample.xml (versionnés)
@@ -152,7 +153,7 @@ erDiagram
 | `materials` | Articles du fournisseur, prix, stock | MARA + conditions de prix + stock |
 | `material_mapping` | Article client → article fournisseur, conversion d'unité | KNMT (VD51) |
 | `sales_orders` | En-têtes des commandes client | VBAK |
-| `sales_order_items` | Postes : quantités commandées et confirmées | VBAP + échéances VBEP |
+| `sales_order_items` | Postes : quantités commandées, confirmées et en reliquat (2 échéances au plus) | VBAP + échéances VBEP |
 | `edi_messages` / `message_status_log` / `integration_errors` | Même rôle que dans ERP A | EDIDC / EDIDS |
 
 ```mermaid

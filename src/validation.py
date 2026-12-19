@@ -82,9 +82,9 @@ def validate_ordrsp(message: dict) -> list:
     """Validation of an inbound ORDRSP message (structure + confirmed quantities)."""
     issues = validate_structure(message, "ORDRSP")
     for item in message["items"]:
-        schedule = item["schedule_lines"][0] if item["schedule_lines"] else {}
-        confirmed = to_number(schedule.get("WMENG"))
-        if confirmed is None or confirmed < 0:
-            issues.append(Issue("ERR-QTY-001", "E1EDP20", "WMENG", schedule.get("WMENG"),
-                                f"Item {item.get('POSEX')}: confirmed quantity is invalid."))
+        for schedule in item["schedule_lines"] or [{}]:      # one or several schedule lines
+            confirmed = to_number(schedule.get("WMENG"))
+            if confirmed is None or confirmed < 0:
+                issues.append(Issue("ERR-QTY-001", "E1EDP20", "WMENG", schedule.get("WMENG"),
+                                    f"Item {item.get('POSEX')}: confirmed quantity is invalid."))
     return issues

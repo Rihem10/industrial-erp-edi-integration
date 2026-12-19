@@ -5,7 +5,7 @@
 |---|---|
 | Projet | `industrial-erp-edi-integration` |
 | Document | Spécifications fonctionnelles (SFG) |
-| Version | 1.1 |
+| Version | 1.2 |
 | Statut | Validé pour réalisation |
 | Auteur | Rihem Ben Othmen |
 | Date | 19/12/2026 |
@@ -136,6 +136,8 @@ Les deux sociétés utilisent des **codes articles différents**. ERP B maintien
 
 Les articles **en gras** servent volontairement aux scénarios de test : stock partiel, stock nul et conversion d'unité.
 
+**Réapprovisionnement :** chez le fournisseur, seul **IND-MTR-075** (moteur) est réapprovisionné, en **21 jours**. Les autres articles n'ont pas de réapprovisionnement planifié : au-delà du stock, la quantité n'est pas confirmée (RG-10, RG-11, RG-18).
+
 **Cas particulier MEC-FLT-H10 :** c'est un nouvel article. Il existe chez le client et chez le fournisseur, mais **la correspondance n'a pas encore été créée** dans ERP B. C'est une cause très fréquente d'erreur EDI en production (scénarios T4 et T9).
 
 **Écart de prix volontaire :** dans ERP A, le prix d'achat de MEC-CPT-IND8 est de 60,000 TND, alors que le tarif fournisseur est de 62,500 TND. Cet écart déclenche l'avertissement WRN-PRC-001.
@@ -214,6 +216,7 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | EF-B01 | Lire et analyser un XML ORDERS | Indispensable |
 | EF-B02 | Appliquer les contrôles métier (section 7) | Indispensable |
 | EF-B03 | Contrôler la disponibilité de chaque poste par rapport au stock | Indispensable |
+| EF-B07 | Confirmer un reliquat à une deuxième date quand l'article est réapprovisionné | Important |
 | EF-B04 | Créer une commande client avec référence au bon de commande du client | Indispensable |
 | EF-B05 | Réserver le stock confirmé | Important |
 | EF-B06 | Générer automatiquement l'ORDRSP après la création de la commande | Indispensable |
@@ -243,8 +246,8 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | RG-07 | Chaque poste doit avoir une date de livraison souhaitée | Statut 51 — ERR-DAT-001 |
 | RG-08 | La date souhaitée ne peut pas être dans le passé | Statut 51 — ERR-DAT-002 |
 | RG-09 | Stock ≥ quantité → confirmation totale à la date retenue | Poste `CONFIRMED` |
-| RG-10 | 0 < stock < quantité → confirmation de la quantité disponible | Poste `PARTIALLY_CONFIRMED` |
-| RG-11 | Stock = 0 → poste rejeté (quantité confirmée = 0) | Poste `REJECTED` |
+| RG-10 | 0 < stock < quantité, **sans réapprovisionnement planifié** → confirmation de la quantité disponible ; le reste n'est pas confirmé | Poste `PARTIALLY_CONFIRMED` |
+| RG-11 | Stock = 0, **sans réapprovisionnement planifié** → poste rejeté (quantité confirmée = 0) | Poste `REJECTED` |
 | RG-12 | Date confirmée = maximum(date souhaitée, date du jour + 3 jours) | — |
 | RG-13 | Le prix confirmé est celui du tarif fournisseur ; un écart avec le prix du bon de commande déclenche un avertissement dans ERP A | WRN-PRC-001 (pas de blocage) |
 | RG-14 | Statut de la commande : tous les postes confirmés → `CONFIRMED` ; tous rejetés → `REJECTED` ; sinon `PARTIALLY_CONFIRMED` | — |
@@ -252,6 +255,7 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | RG-16 | Un message est contrôlé **entièrement** avant la création de tout document : aucune commande partielle n'est créée en cas d'erreur | — |
 
 | RG-17 | Une date confirmée postérieure à la date demandée est acceptée et enregistrée, mais signalée à l'acheteur | WRN-DAT-001 (pas de blocage) |
+| RG-18 | Stock insuffisant **avec réapprovisionnement planifié** → 1ʳᵉ échéance : quantité disponible à la date normale ; 2ᵉ échéance : **reliquat** à aujourd'hui + délai de réapprovisionnement (deux segments `E1EDP20` dans l'ORDRSP). Seule la 1ʳᵉ échéance réserve du stock | Poste `CONFIRMED` (en deux livraisons) + WRN-DAT-001 si la 2ᵉ date dépasse la date demandée |
 
 > **Lien SAP (RG-16) :** dans SAP, un IDoc entrant en erreur au statut 51 ne crée aucun document applicatif. Après correction des données de base, il est retraité dans BD87 et passe au statut 53.
 
@@ -262,7 +266,8 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | Situation | Règle | Ce que fait le système | Acteur responsable | Décision attendue |
 |---|---|---|---|---|
 | Confirmation totale | RG-09, RG-14 | Bon de commande `CONFIRMED`. Les dates confirmées remplacent les dates demandées pour la planification (≈ EKES utilisée par le MRP) | Système | Aucune |
-| Confirmation partielle | RG-10 | Poste `PARTIALLY_CONFIRMED`. La quantité non confirmée **reste ouverte** dans le bon de commande : elle n'est ni annulée ni reportée automatiquement | **Acheteur** (MECATECH), informé par l'ADV d'INDUSPARTS | Choisir : attendre un reliquat (demander une date à l'ADV), commander le complément chez un autre fournisseur, ou réduire la quantité (modification de commande, ORDCHG, hors périmètre) |
+| Livraison en deux fois (reliquat) | RG-18 | Poste `CONFIRMED` avec **deux lignes de confirmation** (≈ deux lignes EKES) : 5 PC à la date normale, 3 PC à la date de réapprovisionnement, + WRN-DAT-001 | **Acheteur**, avec le **planificateur de production** | Accepter la livraison fractionnée et replanifier, ou commander le reliquat ailleurs si la 2ᵉ date est trop tardive |
+| Confirmation partielle | RG-10 | Poste `PARTIALLY_CONFIRMED`. La quantité non confirmée **reste ouverte** dans le bon de commande : elle n'est ni annulée ni reportée automatiquement | **Acheteur** (MECATECH), informé par l'ADV d'INDUSPARTS | Choisir : demander une date à l'ADV, commander le complément chez un autre fournisseur, ou réduire la quantité (modification de commande, ORDCHG, hors périmètre) |
 | Rejet | RG-11 | Poste `REJECTED`, quantité confirmée 0, sans date | **Acheteur**, l'ADV pouvant proposer un article de substitution | Trouver une source alternative ou décaler le besoin |
 | Écart de prix | RG-13 | Confirmation enregistrée au statut 53 avec **WRN-PRC-001**. Le prix du bon de commande **n'est pas modifié** automatiquement ; le prix confirmé est stocké à côté | **Acheteur** | Accepter (mettre à jour le prix du bon de commande et la fiche info-achat) ou contester auprès de l'ADV. Dans SAP, un écart non traité réapparaît au contrôle des factures (MIRO) |
 | Date confirmée plus tardive | RG-17 | Confirmation enregistrée au statut 53 avec **WRN-DAT-001**. La date confirmée est conservée et sert à la planification | **Acheteur**, avec le **planificateur de production** | Accepter et replanifier, ou négocier une livraison plus rapide |
@@ -274,10 +279,10 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | Niveau | Définition retenue |
 |---|---|
 | **Message** | Le statut **53** signifie que le message a été **traité techniquement**. Ce n'est **pas** une confirmation métier : une ORDRSP au statut 53 peut annoncer un rejet |
-| **Poste** | Confirmé quand une ORDRSP enregistre une quantité confirmée **égale** à la quantité commandée, avec une date |
+| **Poste** | Confirmé quand la **somme des quantités confirmées** (une ou plusieurs échéances) est égale à la quantité commandée, chacune avec sa date |
 | **Bon de commande** | `CONFIRMED` seulement quand **tous** ses postes sont confirmés. `PARTIALLY_CONFIRMED` signifie qu'**au moins un poste attend une décision** de l'acheteur. `SENT` signifie qu'aucune confirmation n'est encore arrivée |
 
-> **Limite connue :** le simulateur traite une seule confirmation par poste. Dans SAP, une nouvelle ORDRSP (par exemple une date modifiée plus tard) ajoute une ligne de confirmation dans EKES. Une évolution possible serait aussi une alerte quand un bon de commande reste `SENT` trop longtemps sans ORDRSP.
+> **Limite connue :** le simulateur traite une seule ORDRSP par commande (avec une ou deux échéances par poste). Dans SAP, une ORDRSP ultérieure (par exemple une date modifiée plus tard) mettrait à jour les lignes de confirmation dans EKES. Une évolution possible serait aussi une alerte quand un bon de commande reste `SENT` trop longtemps sans ORDRSP.
 
 ---
 
@@ -328,7 +333,7 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | ID | Scénario | Données d'entrée | Résultat attendu |
 |---|---|---|---|
 | T1 | Confirmation totale | MEC-RLT-6205 × 100 PC | ORDERS 53, commande client `CONFIRMED`, bon de commande `CONFIRMED` |
-| T2 | Confirmation partielle | MEC-MOT-075 × 8 PC (stock 5) | 5 PC confirmés, bon de commande `PARTIALLY_CONFIRMED` |
+| T2 | Confirmation partielle | MEC-VRN-D50 × 50 PC (stock 40, pas de réapprovisionnement) | 40 PC confirmés, bon de commande `PARTIALLY_CONFIRMED` |
 | T3 | Commande rejetée | MEC-CRR-A40 × 20 PC (stock 0) | ORDRSP de rejet, bon de commande `REJECTED` |
 | T4 | Article sans correspondance | MEC-FLT-H10 × 10 PC | Statut 51, ERR-MAT-001, aucune commande client |
 | T5 | Partenaire invalide | Émetteur `UNKNOWN01` | Statut 56, ERR-PRT-001 |
@@ -340,6 +345,7 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | T11 | Écart de prix | MEC-CPT-IND8 × 10 | ORDRSP au statut 53 + WRN-PRC-001 |
 | T12 | Retraitement interdit | Retraitement d'un message 53, puis 68 | Refus dans les deux cas |
 | T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain (délai fournisseur : 3 jours) | ORDRSP au statut 53 + WRN-DAT-001, bon de commande `CONFIRMED` |
+| T14 | Reliquat en deuxième échéance | MEC-MOT-075 × 8 PC (stock 5, réapprovisionnement 21 jours) | Deux échéances 5 + 3, deux lignes de confirmation, bon de commande `CONFIRMED` + WRN-DAT-001 |
 
 ---
 

@@ -27,7 +27,7 @@ Aucune bibliothèque à installer. Les bases de données sont créées automatiq
 | `python src/main.py scenarios` | 7 scénarios métier + ouverture du moniteur HTML |
 | `python src/monitor.py` | Régénère et ouvre le moniteur HTML |
 | `python src/db.py --reset` | Recrée les deux bases à vide |
-| `python tests/test_integration.py` | 13 tests + rapport |
+| `python tests/test_integration.py` | 14 tests + rapport |
 
 > ⚠️ `demo`, `scenarios`, l'option 13 et les tests **remettent les données à zéro**.
 

@@ -174,9 +174,11 @@ def build_ordrsp(confirmation: dict, docnum: str, sender: dict, receiver: dict) 
             VPREI=f"{item['confirmed_price']:.3f}",            # confirmed price per customer unit
             PEINH="1",
         )
-        _segment(item_segment, "E1EDP20",
-                 WMENG=sap_number(item["confirmed_qty"]),      # CONFIRMED quantity (0 = rejected)
-                 EDATU=sap_date(item["confirmed_date"]))       # CONFIRMED date (empty if rejected)
+        # One E1EDP20 per confirmed schedule line: e.g. 5 PC now + 3 PC later (backorder)
+        for line in item["schedule_lines"]:
+            _segment(item_segment, "E1EDP20",
+                     WMENG=sap_number(line["qty"]),            # CONFIRMED quantity (0 = rejected)
+                     EDATU=sap_date(line["date"]))             # CONFIRMED date (empty if rejected)
         _segment(item_segment, "E1EDP19", QUALF="001", IDTNR=item["customer_material"])
         _segment(item_segment, "E1EDP19", QUALF="002", IDTNR=item["supplier_material"],
                  KTEXT=item["description"])

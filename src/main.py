@@ -84,6 +84,15 @@ def print_monitor() -> None:
             print("  No message.")
 
 
+def print_so_item(i: dict) -> None:
+    """One sales order item with its schedule lines (available now + backorder)."""
+    lines = f"{i['confirmed_qty']:g} on {i['confirmed_date']}" if i["confirmed_qty"] else "0"
+    if i["backorder_qty"]:
+        lines += f" + {i['backorder_qty']:g} on {i['backorder_date']} (backorder)"
+    print(f"    {i['item_no']:<4}{i['material_code']:<15}ordered {i['ordered_qty']:>5g} {i['unit']:<3} "
+          f"confirmed {lines:<54}{i['status']}")
+
+
 def print_confirmations(po_number: str) -> None:
     po = customer_erp.get_purchase_order(po_number)
     if po is None:
@@ -131,8 +140,7 @@ def run_end_to_end() -> None:
         print(f"\n  Sales order {so['so_number']} for {so['customer_name']} "
               f"(customer PO {so['customer_po_number']}) - {so['status']}")
         for i in so["items"]:
-            print(f"    {i['item_no']:<4}{i['material_code']:<15}ordered {i['ordered_qty']:>6g}  "
-                  f"confirmed {i['confirmed_qty']:>6g}  {i['confirmed_date'] or '-':<11}{i['status']}")
+            print_so_item(i)
 
     title("5. EDI layer - transfer outbox -> inbox")
     print("  moved:", edi_transport.transfer_messages())
@@ -150,7 +158,7 @@ def run_end_to_end() -> None:
 def load_scenarios() -> None:
     """
     Load a realistic day of EDI traffic, to show every case in the monitor:
-    full / partial / rejected confirmation, unit conversion, price and date warnings,
+    full / split / partial / rejected confirmation, unit conversion, price and date warnings,
     missing mapping (51) corrected and reprocessed, duplicate (68), invalid quantity (51).
     """
     delivery = (date.today() + timedelta(days=10)).isoformat()
@@ -161,15 +169,17 @@ def load_scenarios() -> None:
             SUPPLIER, [{"material_code": m, "quantity": q, "requested_date": requested} for m, q in items])
         return po, customer_erp.send_purchase_order(po)
 
-    print("  1. Partial confirmation + price warning (bearings, motors, sensors)")
+    print("  1. Motors split in 2 deliveries (5 now + 3 backorder) + price warning on sensors")
     order([("MEC-RLT-6205", 100), ("MEC-MOT-075", 8), ("MEC-CPT-IND8", 10)])
     print("  2. Rejected order (V-belts, stock 0)")
     order([("MEC-CRR-A40", 20)])
     print("  3. Unit conversion (3 BOX = 300 PC), urgent date tomorrow -> confirmed later, date warning")
     order([("MEC-JNT-T25", 3)], requested=(date.today() + timedelta(days=1)).isoformat())
-    print("  4. New material without mapping (hydraulic filter) -> status 51")
+    print("  4. Partial confirmation: 50 cylinders, stock 40, no replenishment planned")
+    order([("MEC-VRN-D50", 50)])
+    print("  5. New material without mapping (hydraulic filter) -> status 51")
     order([("MEC-FLT-H10", 10)])
-    print("  5. Invalid quantity injected in the XML -> status 51")
+    print("  6. Invalid quantity injected in the XML -> status 51")
     _, sent = order([("MEC-VRN-D50", 4)])
     tree = ET.parse(sent["file_path"])
     tree.getroot().find("IDOC/E1EDP01/MENGE").text = "0"
@@ -177,12 +187,12 @@ def load_scenarios() -> None:
 
     run_edi_cycle()
 
-    print("  6. Duplicate: the first ORDERS is received a second time -> status 68")
+    print("  7. Duplicate: the first ORDERS is received a second time -> status 68")
     first_file = sorted(ARCHIVE_DIR.glob("ORDERS_*.xml"))[0]
     shutil.copy(first_file, INBOX_DIR / first_file.name)
     run_edi_cycle()
 
-    print("  7. Correction: mapping MEC-FLT-H10 -> IND-FLT-H10 created (VD51), message reprocessed (BD87)")
+    print("  8. Correction: mapping MEC-FLT-H10 -> IND-FLT-H10 created (VD51), message reprocessed (BD87)")
     supplier_erp.create_material_mapping("100210", "MEC-FLT-H10", "IND-FLT-H10")
     with transaction("supplier") as connection:
         failed = connection.execute(
@@ -275,8 +285,7 @@ def menu_sales_orders() -> None:
         so = supplier_erp.get_sales_order(row["so_number"])
         print(f"\n  Sales order {so['so_number']} - customer PO {so['customer_po_number']} - {so['status']}")
         for i in so["items"]:
-            print(f"    {i['item_no']:<4}{i['material_code']:<15}ordered {i['ordered_qty']:>6g} {i['unit']:<3} "
-                  f"confirmed {i['confirmed_qty']:>6g}  {i['confirmed_date'] or '-':<11}{i['status']}")
+            print_so_item(i)
 
 
 def menu_message_errors() -> None:
