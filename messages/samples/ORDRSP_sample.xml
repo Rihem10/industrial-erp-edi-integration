@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ORDERS05>
+  <IDOC BEGIN="1">
+    <EDI_DC40 SEGMENT="1">
+      <TABNAM>EDI_DC40</TABNAM>
+      <DOCNUM>2000000000000002</DOCNUM>
+      <DIRECT>1</DIRECT>
+      <IDOCTYP>ORDERS05</IDOCTYP>
+      <MESTYP>ORDRSP</MESTYP>
+      <SNDPOR>SAPIND</SNDPOR>
+      <SNDPRT>LS</SNDPRT>
+      <SNDPRN>INDCLNT200</SNDPRN>
+      <RCVPOR>SAPMEC</RCVPOR>
+      <RCVPRT>LS</RCVPRT>
+      <RCVPRN>MECCLNT100</RCVPRN>
+      <CREDAT>20261219</CREDAT>
+      <CRETIM>174053</CRETIM>
+    </EDI_DC40>
+    <E1EDK01 SEGMENT="1">
+      <CURCY>TND</CURCY>
+      <BELNR>1000001</BELNR>
+    </E1EDK01>
+    <E1EDK03 SEGMENT="1">
+      <IDDAT>012</IDDAT>
+      <DATUM>20261219</DATUM>
+    </E1EDK03>
+    <E1EDKA1 SEGMENT="1">
+      <PARVW>AG</PARVW>
+      <PARTN>100210</PARTN>
+    </E1EDKA1>
+    <E1EDKA1 SEGMENT="1">
+      <PARVW>LF</PARVW>
+      <PARTN>300045</PARTN>
+      <NAME1>INDUSPARTS Distribution</NAME1>
+    </E1EDKA1>
+    <E1EDK02 SEGMENT="1">
+      <QUALF>001</QUALF>
+      <BELNR>4500000001</BELNR>
+    </E1EDK02>
+    <E1EDK02 SEGMENT="1">
+      <QUALF>002</QUALF>
+      <BELNR>1000001</BELNR>
+      <DATUM>20261219</DATUM>
+    </E1EDK02>
+    <E1EDP01 SEGMENT="1">
+      <POSEX>000010</POSEX>
+      <MENGE>100</MENGE>
+      <MENEE>PC</MENEE>
+      <VPREI>4.850</VPREI>
+      <PEINH>1</PEINH>
+      <E1EDP20 SEGMENT="1">
+        <WMENG>100</WMENG>
+        <EDATU>20270102</EDATU>
+      </E1EDP20>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>001</QUALF>
+        <IDTNR>MEC-RLT-6205</IDTNR>
+      </E1EDP19>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>002</QUALF>
+        <IDTNR>IND-BRG-6205</IDTNR>
+        <KTEXT>Deep groove ball bearing 6205-2RS</KTEXT>
+      </E1EDP19>
+    </E1EDP01>
+    <E1EDP01 SEGMENT="1">
+      <POSEX>000020</POSEX>
+      <MENGE>8</MENGE>
+      <MENEE>PC</MENEE>
+      <VPREI>410.000</VPREI>
+      <PEINH>1</PEINH>
+      <E1EDP20 SEGMENT="1">
+        <WMENG>5</WMENG>
+        <EDATU>20270102</EDATU>
+      </E1EDP20>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>001</QUALF>
+        <IDTNR>MEC-MOT-075</IDTNR>
+      </E1EDP19>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>002</QUALF>
+        <IDTNR>IND-MTR-075</IDTNR>
+        <KTEXT>Induction motor 0.75 kW</KTEXT>
+      </E1EDP19>
+    </E1EDP01>
+    <E1EDP01 SEGMENT="1">
+      <POSEX>000030</POSEX>
+      <MENGE>10</MENGE>
+      <MENEE>PC</MENEE>
+      <VPREI>62.500</VPREI>
+      <PEINH>1</PEINH>
+      <E1EDP20 SEGMENT="1">
+        <WMENG>10</WMENG>
+        <EDATU>20270102</EDATU>
+      </E1EDP20>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>001</QUALF>
+        <IDTNR>MEC-CPT-IND8</IDTNR>
+      </E1EDP19>
+      <E1EDP19 SEGMENT="1">
+        <QUALF>002</QUALF>
+        <IDTNR>IND-SNS-M8PNP</IDTNR>
+        <KTEXT>Inductive sensor M8 PNP</KTEXT>
+      </E1EDP19>
+    </E1EDP01>
+  </IDOC>
+</ORDERS05>

@@ -4,7 +4,7 @@
 | Élément | Valeur |
 |---|---|
 | Document | Architecture technique |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 18/12/2026 |
 | Document lié | [Spécifications fonctionnelles](functional_specifications.md) |
 
@@ -75,10 +75,11 @@ flowchart LR
 | `src/edi_parser.py` | Lecture d'un XML et conversion en structure Python | Lecture des enregistrements de données (EDID4) |
 | `src/validation.py` | Contrôles de structure et règles de gestion (RG-01 à RG-08) | Contrôles du module fonction entrant |
 | `src/mapping_engine.py` | Conversion des partenaires, articles, unités et dates | EDPAR, KNMT, conversion d'unités |
-| `src/error_management.py` | Statuts, doublons, journal d'erreurs, retraitement | EDIDS, WE02, BD87 |
-| `src/monitor.py` | Rapport HTML de supervision des messages | WE02 / WE05 |
-| `src/main.py` | Menu en ligne de commande | Écran utilisateur (SAP GUI) |
-| `tests/test_integration.py` | Tests automatisés des scénarios T1 à T10 | Cahier de recette |
+| `src/error_management.py` | Numérotation DOCNUM, statuts, historique, détail des erreurs, détection des doublons | EDIDC, EDIDS |
+| `src/edi_transport.py` | Transfert outbox → inbox, aiguillage par type de message, **retraitement** | Port, profil partenaire WE20, **BD87** |
+| `src/monitor.py` | Tableau de bord HTML : indicateurs, messages, historiques, erreurs, contenu XML | WE02 / WE05 |
+| `src/main.py` | Menu interactif (13 options), démonstration, chargement des scénarios | Écran utilisateur (SAP GUI) |
+| `tests/test_integration.py` | 12 tests d'intégration automatisés (T1 à T12) + rapport Markdown | Cahier de recette |
 
 ---
 
@@ -94,6 +95,7 @@ industrial-erp-edi-integration/
 │   ├── architecture.md
 │   ├── process_flow.md
 │   ├── edi_mapping.csv / .xlsx
+│   ├── images/monitor.png
 │   ├── sap_vs_simulation.md
 │   ├── test_plan.md
 │   └── user_guide.md
@@ -104,12 +106,12 @@ industrial-erp-edi-integration/
 │   └── seed_supplier.sql
 ├── data/                         # bases générées (non versionnées)
 ├── messages/
-│   ├── samples/                  # exemples versionnés
+│   ├── samples/                  # ORDERS05_sample.xml, ORDRSP_sample.xml (versionnés)
 │   ├── outbox/  inbox/           # ports simulés
 │   └── archive/ error/
-├── reports/                      # rapport de test + moniteur HTML
-├── src/
-└── tests/
+├── reports/                      # test_report.md (versionné) + monitor.html (généré)
+├── src/                          # 12 modules Python
+└── tests/                        # test_integration.py
 ```
 
 ---

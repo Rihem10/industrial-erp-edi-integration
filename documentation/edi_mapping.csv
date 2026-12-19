@@ -1,0 +1,31 @@
+﻿Message;Segment;Qualifiant;Champ;Description;Source;Cible / utilisation;Règle de transformation;Référence SAP
+ORDERS;EDI_DC40;;DOCNUM;N° du message chez l'émetteur;Séquence ERP A (préfixe 1);edi_messages.external_docnum (ERP B);"Copie ; sert à la détection des doublons (RG-02)";EDIDC-DOCNUM
+ORDERS;EDI_DC40;;MESTYP / IDOCTYP;Type de message / type de base;Constante;Contrôle de structure;ORDERS / ORDERS05;WE20, WE30
+ORDERS;EDI_DC40;;SNDPRN;Système logique émetteur;config : MECCLNT100;edi_partners.partner_id;Doit exister et être actif, sinon 56 ERR-PRT-001;Profil partenaire WE20
+ORDERS;EDI_DC40;;RCVPRN;Système logique destinataire;suppliers.edi_partner_id;—;INDCLNT200;BD54
+ORDERS;E1EDK01;;CURCY;Devise;purchase_orders.currency;sales_orders.currency;Copie;EKKO-WAERS → VBAK-WAERK
+ORDERS;E1EDK01;;BELNR;N° du document;purchase_orders.po_number;—;Copie;EKKO-EBELN
+ORDERS;E1EDK14;008;ORGID;Organisation commerciale;Constante IND1;—;Information (domaine commercial);EDSDC (VOE2)
+ORDERS;E1EDK03;012;DATUM;Date du document;purchase_orders.order_date;—;AAAA-MM-JJ → AAAAMMJJ;EKKO-BEDAT
+ORDERS;E1EDK03;002;DATUM;Date de livraison souhaitée (en-tête);Min des dates de poste;—;AAAA-MM-JJ → AAAAMMJJ;—
+ORDERS;E1EDKA1;AG;PARTN;Donneur d'ordre (n° client chez le fournisseur);suppliers.our_account_number (100210);sales_orders.customer_id;Conversion via partner_mapping, sinon 51 ERR-PRT-002;LFA1-EIKTO → EDPAR (VOE4)
+ORDERS;E1EDKA1;LF;PARTN;Fournisseur (n° chez le client);purchase_orders.supplier_id (300045);Renvoyé dans l'ORDRSP;Copie;EKKO-LIFNR
+ORDERS;E1EDK02;001;BELNR;N° du bon de commande client;purchase_orders.po_number;sales_orders.customer_po_number;"Copie ; obligatoire (RG-01)";VBKD-BSTKD
+ORDERS;E1EDP01;;POSEX;N° de poste client;purchase_order_items.item_no;sales_order_items.customer_item_no;10 → 000010;EKPO-EBELP → VBAP-POSEX
+ORDERS;E1EDP01;;MENGE;Quantité commandée;purchase_order_items.quantity;sales_order_items.ordered_qty;"× facteur de conversion ; > 0 sinon 51 ERR-QTY-001";EKPO-MENGE
+ORDERS;E1EDP01;;MENEE;Unité de commande;purchase_order_items.unit;sales_order_items.unit;BOX → PC (facteur 100);Conversion d'unités
+ORDERS;E1EDP01;;VPREI;Prix net unitaire;purchase_order_items.net_price;Comparaison dans ERP A;Le tarif fournisseur prévaut (RG-13);EKPO-NETPR
+ORDERS;E1EDP20;;WMENG;Quantité de l'échéance;purchase_order_items.quantity;Contrôle de disponibilité;Copie;EKET-MENGE
+ORDERS;E1EDP20;;EDATU;Date de livraison souhaitée;purchase_order_items.requested_date;sales_order_items.requested_date;"AAAAMMJJ → AAAA-MM-JJ ; obligatoire et non passée (RG-07/08)";EKET-EINDT → VBEP-EDATU
+ORDERS;E1EDP19;001;IDTNR;Code article client;purchase_order_items.material_code;sales_order_items.material_code;Conversion via material_mapping, sinon 51 ERR-MAT-001;KNMT (VD51)
+ORDRSP;EDI_DC40;;MESTYP / IDOCTYP;Type de message / type de base;Constante;Contrôle de structure;ORDRSP / ORDERS05 (même type de base qu'ORDERS);WE20
+ORDRSP;EDI_DC40;;SNDPRN;Système logique émetteur;config : INDCLNT200;suppliers.edi_partner_id (ERP A);Doit être un fournisseur connu, sinon 56;WE20
+ORDRSP;E1EDK01;;BELNR;N° de la commande client;sales_orders.so_number;—;Copie;VBAK-VBELN
+ORDRSP;E1EDK02;001;BELNR;N° du bon de commande client;sales_orders.customer_po_number;Recherche du bon de commande;Doit exister, sinon 51 ERR-PO-001 (RG-15);EKKO-EBELN
+ORDRSP;E1EDK02;002;BELNR;N° de commande du fournisseur;sales_orders.so_number;po_confirmations.supplier_so_number;Copie;EKES-XBLNR (référence)
+ORDRSP;E1EDP01;;POSEX;N° de poste client;sales_order_items.customer_item_no;po_confirmations.item_no;000010 → 10;EKES-EBELP
+ORDRSP;E1EDP01;;VPREI;Prix confirmé (par unité client);materials.unit_price × facteur;po_confirmations.confirmed_price;Écart ≠ prix du bon de commande → WRN-PRC-001;—
+ORDRSP;E1EDP20;;WMENG;Quantité confirmée (unité client);sales_order_items.confirmed_qty ÷ facteur;po_confirmations.confirmed_qty;0 = poste rejeté;EKES-MENGE
+ORDRSP;E1EDP20;;EDATU;Date confirmée;sales_order_items.confirmed_date;po_confirmations.confirmed_date;"max(date souhaitée, aujourd'hui + 3 j) ; vide si rejeté";EKES-EINDT
+ORDRSP;E1EDP19;001;IDTNR;Code article client;sales_order_items.customer_material;Contrôle;Copie;—
+ORDRSP;E1EDP19;002;IDTNR;Code article fournisseur;sales_order_items.material_code;Information;Copie;KNMT
