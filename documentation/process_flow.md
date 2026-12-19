@@ -163,10 +163,10 @@ sequenceDiagram
     participant B as ERP B
     participant Mon as Moniteur (≈ WE02)
 
-    B->>B: ORDERS avec MEC-XXX-999
+    B->>B: ORDERS avec MEC-FLT-H10 (nouvel article)
     B->>Mon: Statut 51 · ERR-MAT-001
     Sup->>Mon: Consulte l'erreur
-    Sup->>B: Crée la correspondance MEC-XXX-999 → IND-xxx (≈ VD51)
+    Sup->>B: Crée la correspondance MEC-FLT-H10 → IND-FLT-H10 (≈ VD51)
     Sup->>B: Retraite le message (≈ BD87)
     B->>B: Nouveau contrôle → commande client créée
     B->>Mon: Statut 53

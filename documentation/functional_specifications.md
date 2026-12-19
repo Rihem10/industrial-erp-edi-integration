@@ -132,8 +132,13 @@ Les deux sociétés utilisent des **codes articles différents**. ERP B maintien
 | MEC-MOT-075 | Moteur asynchrone 0,75 kW | IND-MTR-075 | PC | PC | 1:1 | 410,000 | **5** |
 | MEC-CRR-A40 | Courroie trapézoïdale A40 | IND-BLT-A40 | PC | PC | 1:1 | 18,900 | **0** |
 | MEC-JNT-T25 | Joint torique 25×3 NBR | IND-SEL-O25 | **BOX** | **PC** | 1 BOX = 100 PC | 0,750 | 2 000 |
+| MEC-FLT-H10 | Filtre hydraulique 10 µm | IND-FLT-H10 | PC | PC | **aucune correspondance** | 95,000 | 60 |
 
 Les articles **en gras** servent volontairement aux scénarios de test : stock partiel, stock nul et conversion d'unité.
+
+**Cas particulier MEC-FLT-H10 :** c'est un nouvel article. Il existe chez le client et chez le fournisseur, mais **la correspondance n'a pas encore été créée** dans ERP B. C'est une cause très fréquente d'erreur EDI en production (scénarios T4 et T9).
+
+**Écart de prix volontaire :** dans ERP A, le prix d'achat de MEC-CPT-IND8 est de 60,000 TND, alors que le tarif fournisseur est de 62,500 TND. Cet écart déclenche l'avertissement WRN-PRC-001.
 
 ### 4.3 Paramètres généraux
 
@@ -297,12 +302,12 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | T1 | Confirmation totale | MEC-RLT-6205 × 100 PC | ORDERS 53, commande client `CONFIRMED`, bon de commande `CONFIRMED` |
 | T2 | Confirmation partielle | MEC-MOT-075 × 8 PC (stock 5) | 5 PC confirmés, bon de commande `PARTIALLY_CONFIRMED` |
 | T3 | Commande rejetée | MEC-CRR-A40 × 20 PC (stock 0) | ORDRSP de rejet, bon de commande `REJECTED` |
-| T4 | Article inconnu | MEC-XXX-999 × 10 PC | Statut 51, ERR-MAT-001, aucune commande client |
+| T4 | Article sans correspondance | MEC-FLT-H10 × 10 PC | Statut 51, ERR-MAT-001, aucune commande client |
 | T5 | Partenaire invalide | Émetteur `UNKNOWN01` | Statut 56, ERR-PRT-001 |
 | T6 | Quantité incorrecte | MEC-CPT-IND8 × 0 | Statut 51, ERR-QTY-001 |
 | T7 | Date manquante | Poste sans date de livraison | Statut 51, ERR-DAT-001 |
 | T8 | Message en double | Même DOCNUM envoyé deux fois | 1ᵉʳ message 53, 2ᵉ message 68, une seule commande client |
-| T9 | Erreur puis retraitement | T4, puis création de la correspondance d'article, puis retraitement | 51 → 53, commande client créée |
+| T9 | Erreur puis retraitement | T4, puis création de la correspondance MEC-FLT-H10 → IND-FLT-H10, puis retraitement | 51 → 53, commande client créée |
 | T10 | Conversion d'unité (bonus) | MEC-JNT-T25 × 3 BOX | Commande client de 300 PC |
 
 ---
@@ -341,6 +346,7 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | ENF-04 | Exécution sous Windows en ligne de commande |
 | ENF-05 | Code et commentaires en anglais, documentation en français |
 | ENF-06 | Chaque scénario de test est reproductible à partir d'une base réinitialisée |
+| ENF-07 | Les tests d'erreur de format (T5, T6, T7) injectent des messages XML volontairement défectueux, comme ceux d'un émetteur externe mal paramétré : ERP A, comme SAP, interdit de créer un bon de commande avec une quantité nulle ou sans date |
 
 ---
 

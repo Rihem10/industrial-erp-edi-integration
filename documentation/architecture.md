@@ -100,7 +100,8 @@ industrial-erp-edi-integration/
 ├── database/
 │   ├── schema_customer.sql
 │   ├── schema_supplier.sql
-│   └── seed_data.sql
+│   ├── seed_customer.sql
+│   └── seed_supplier.sql
 ├── data/                         # bases générées (non versionnées)
 ├── messages/
 │   ├── samples/                  # exemples versionnés
@@ -165,7 +166,18 @@ erDiagram
     edi_messages ||--o{ integration_errors : "erreurs"
 ```
 
-> Les scripts SQL complets (clés primaires, clés étrangères, contraintes) seront produits au **Jour 2**.
+### 5.3 Numérotation des messages et détection des doublons
+
+Comme dans SAP, **chaque système attribue son propre DOCNUM** à un message :
+
+| Champ | Rôle |
+|---|---|
+| `docnum` | Numéro local du message dans le système qui le stocke (préfixe 1 dans ERP A, 2 dans ERP B) |
+| `external_docnum` | Pour un message entrant : DOCNUM attribué par l'émetteur |
+
+Un message entrant est un **doublon** si le couple (`sender_partner`, `external_docnum`) a déjà été reçu. Le doublon est quand même enregistré, au statut 68, pour garder la trace de la tentative.
+
+> Les scripts SQL complets se trouvent dans le dossier `database/`.
 
 ---
 
