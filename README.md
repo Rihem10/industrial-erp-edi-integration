@@ -114,4 +114,4 @@ Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV
 
 ---
 
-**Auteur :** Rihem Ben Othmen · Simulation pédagogique d'un flux EDI intersociétés (XML inspiré des IDocs ORDERS / ORDRSP) entre deux systèmes ERP — logique SAP MM/SD, Python, SQLite.
+**Auteur :** Rihem Ben Othmen 
