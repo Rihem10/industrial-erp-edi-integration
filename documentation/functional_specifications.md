@@ -5,10 +5,10 @@
 |---|---|
 | Projet | `industrial-erp-edi-integration` |
 | Document | Spécifications fonctionnelles (SFG) |
-| Version | 1.0 |
+| Version | 1.1 |
 | Statut | Validé pour réalisation |
 | Auteur | Rihem Ben Othmen |
-| Date | 18/12/2026 |
+| Date | 19/12/2026 |
 | Modules SAP de référence | MM (Achats), SD (Ventes), ALE/EDI (IDocs) |
 
 > ⚠️ **Avertissement — Périmètre pédagogique**
@@ -184,6 +184,7 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | EF-A05 | Enregistrer les confirmations par poste (quantité et date confirmées), comme la table SAP EKES | Indispensable |
 | EF-A06 | Calculer le statut global du bon de commande à partir des confirmations | Indispensable |
 | EF-A07 | Signaler un écart de prix entre le bon de commande et la confirmation (avertissement) | Important |
+| EF-A09 | Signaler une date confirmée postérieure à la date demandée (avertissement) | Important |
 | EF-A08 | Consulter la liste des bons de commande et leur statut | Indispensable |
 
 ### 6.2 Couche EDI
@@ -250,7 +251,33 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | RG-15 | Un ORDRSP doit référencer un bon de commande existant dans ERP A | Statut 51 — ERR-PO-001 |
 | RG-16 | Un message est contrôlé **entièrement** avant la création de tout document : aucune commande partielle n'est créée en cas d'erreur | — |
 
+| RG-17 | Une date confirmée postérieure à la date demandée est acceptée et enregistrée, mais signalée à l'acheteur | WRN-DAT-001 (pas de blocage) |
+
 > **Lien SAP (RG-16) :** dans SAP, un IDoc entrant en erreur au statut 51 ne crée aucun document applicatif. Après correction des données de base, il est retraité dans BD87 et passe au statut 53.
+
+### 7.1 Décisions métier : qui décide quoi
+
+Le système applique les règles ; **les décisions restent humaines**. Pour chaque situation, voici ce que fait le système et ce qui est attendu de chaque acteur.
+
+| Situation | Règle | Ce que fait le système | Acteur responsable | Décision attendue |
+|---|---|---|---|---|
+| Confirmation totale | RG-09, RG-14 | Bon de commande `CONFIRMED`. Les dates confirmées remplacent les dates demandées pour la planification (≈ EKES utilisée par le MRP) | Système | Aucune |
+| Confirmation partielle | RG-10 | Poste `PARTIALLY_CONFIRMED`. La quantité non confirmée **reste ouverte** dans le bon de commande : elle n'est ni annulée ni reportée automatiquement | **Acheteur** (MECATECH), informé par l'ADV d'INDUSPARTS | Choisir : attendre un reliquat (demander une date à l'ADV), commander le complément chez un autre fournisseur, ou réduire la quantité (modification de commande, ORDCHG, hors périmètre) |
+| Rejet | RG-11 | Poste `REJECTED`, quantité confirmée 0, sans date | **Acheteur**, l'ADV pouvant proposer un article de substitution | Trouver une source alternative ou décaler le besoin |
+| Écart de prix | RG-13 | Confirmation enregistrée au statut 53 avec **WRN-PRC-001**. Le prix du bon de commande **n'est pas modifié** automatiquement ; le prix confirmé est stocké à côté | **Acheteur** | Accepter (mettre à jour le prix du bon de commande et la fiche info-achat) ou contester auprès de l'ADV. Dans SAP, un écart non traité réapparaît au contrôle des factures (MIRO) |
+| Date confirmée plus tardive | RG-17 | Confirmation enregistrée au statut 53 avec **WRN-DAT-001**. La date confirmée est conservée et sert à la planification | **Acheteur**, avec le **planificateur de production** | Accepter et replanifier, ou négocier une livraison plus rapide |
+| Message en erreur (51 / 56) | RG-01 à RG-08 | Aucune commande client créée ; message dans `error/` avec le détail de l'erreur | **Support EDI** ; l'**ADV** corrige les données de base (client, correspondance d'article) | Analyser, corriger la donnée de base, retraiter (≈ BD87). Cible proposée : traitement le jour même |
+| Doublon (68) | RG-02 | Message conservé, jamais traité | **Support EDI** | Vérifier avec le partenaire pourquoi le message a été renvoyé |
+
+### 7.2 Quand une commande est-elle « confirmée » ?
+
+| Niveau | Définition retenue |
+|---|---|
+| **Message** | Le statut **53** signifie que le message a été **traité techniquement**. Ce n'est **pas** une confirmation métier : une ORDRSP au statut 53 peut annoncer un rejet |
+| **Poste** | Confirmé quand une ORDRSP enregistre une quantité confirmée **égale** à la quantité commandée, avec une date |
+| **Bon de commande** | `CONFIRMED` seulement quand **tous** ses postes sont confirmés. `PARTIALLY_CONFIRMED` signifie qu'**au moins un poste attend une décision** de l'acheteur. `SENT` signifie qu'aucune confirmation n'est encore arrivée |
+
+> **Limite connue :** le simulateur traite une seule confirmation par poste. Dans SAP, une nouvelle ORDRSP (par exemple une date modifiée plus tard) ajoute une ligne de confirmation dans EKES. Une évolution possible serait aussi une alerte quand un bon de commande reste `SENT` trop longtemps sans ORDRSP.
 
 ---
 
@@ -292,6 +319,7 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | ERR-DUP-001 | Message déjà reçu (DOCNUM en double) | 68 | Aucune : message ignoré |
 | ERR-PO-001 | ORDRSP faisant référence à un bon de commande inconnu | 51 | Analyser le rapprochement |
 | WRN-PRC-001 | Écart de prix entre le bon de commande et la confirmation | Avertissement | Contrôle par l'acheteur |
+| WRN-DAT-001 | Date confirmée postérieure à la date demandée | Avertissement | Replanification par l'acheteur et la production |
 
 ---
 
@@ -308,7 +336,10 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | T7 | Date manquante | Poste sans date de livraison | Statut 51, ERR-DAT-001 |
 | T8 | Message en double | Même DOCNUM envoyé deux fois | 1ᵉʳ message 53, 2ᵉ message 68, une seule commande client |
 | T9 | Erreur puis retraitement | T4, puis création de la correspondance MEC-FLT-H10 → IND-FLT-H10, puis retraitement | 51 → 53, commande client créée |
-| T10 | Conversion d'unité (bonus) | MEC-JNT-T25 × 3 BOX | Commande client de 300 PC |
+| T10 | Conversion d'unité | MEC-JNT-T25 × 3 BOX | Commande client de 300 PC, confirmation de 3 BOX |
+| T11 | Écart de prix | MEC-CPT-IND8 × 10 | ORDRSP au statut 53 + WRN-PRC-001 |
+| T12 | Retraitement interdit | Retraitement d'un message 53, puis 68 | Refus dans les deux cas |
+| T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain (délai fournisseur : 3 jours) | ORDRSP au statut 53 + WRN-DAT-001, bon de commande `CONFIRMED` |
 
 ---
 

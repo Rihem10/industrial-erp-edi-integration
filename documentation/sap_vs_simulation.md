@@ -3,7 +3,7 @@
 | Élément | Valeur |
 |---|---|
 | Document | Ce qui est simulé, ce qui exigerait un vrai SAP S/4HANA |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 19/12/2026 |
 
 > Ce projet **ne configure aucun système SAP**. Il reproduit la **logique métier et la logique d'intégration** d'un flux ALE/EDI ORDERS / ORDRSP, pour démontrer la compréhension des processus, des données et des contrôles. Ce document sépare clairement ce qui est démontré de ce qui reste à faire dans un vrai SAP.
@@ -64,3 +64,23 @@
 | Cycle de vie des statuts IDoc et gestion des erreurs | Programmation ABAP (exits, BAdI) |
 | Stratégie de test : cas nominaux et cas d'erreur, retraitement | Performances, volumes, sécurité des échanges |
 | Rédaction de spécifications, d'un mapping et d'un plan de test | Transport des paramétrages (SE09 / STMS) |
+
+## 4. Conformité du format des messages avec ORDERS05
+
+Le format est **inspiré** d'ORDERS05 : il reprend les vrais noms de segments et de champs, mais en sous-ensemble et sans validation contre le schéma officiel. Ce tableau dit précisément ce qui est repris et ce qui est simplifié.
+
+| Élément | Dans le simulateur | Niveau |
+|---|---|---|
+| Structure XML | Racine `ORDERS05`, élément `IDOC BEGIN="1"`, attribut `SEGMENT="1"` sur chaque segment, comme le format XML des IDocs | Repris |
+| Enregistrement de contrôle | `EDI_DC40` avec `TABNAM`, `DOCNUM`, `DIRECT`, `IDOCTYP`, `MESTYP`, `SNDPOR`, `SNDPRT`, `SNDPRN`, `RCVPOR`, `RCVPRT`, `RCVPRN`, `CREDAT`, `CRETIM` | Noms repris, sous-ensemble des champs |
+| Noms des segments | `E1EDK01`, `E1EDK14`, `E1EDK03`, `E1EDKA1`, `E1EDK02`, `E1EDP01`, `E1EDP20`, `E1EDP19` | Repris |
+| Noms des champs | `BELNR`, `CURCY`, `QUALF`, `ORGID`, `IDDAT`, `DATUM`, `PARVW`, `PARTN`, `NAME1`, `POSEX`, `MENGE`, `MENEE`, `VPREI`, `PEINH`, `NETWR`, `WMENG`, `EDATU`, `IDTNR`, `KTEXT` | Repris |
+| Qualifiants | `E1EDK14` 008 · `E1EDK03` 012 et 002 · `E1EDK02` 001 et 002 · `E1EDP19` 001 et 002 · partenaires AG et LF | Usage courant, à confirmer dans la documentation de l'IDoc du système cible |
+| Segments présents | 8 segments utiles au scénario. Absents : taxes, conditions de prix détaillées, textes, adresses complètes, etc. | Simplifié |
+| Numérotation des segments | Absente (dans SAP, chaque enregistrement de données porte son numéro et son niveau hiérarchique) | Simplifié |
+| Longueur des champs | Valeurs libres (dans SAP, chaque champ a une longueur fixe définie par le segment) | Simplifié |
+| Unités | Unités internes `PC` / `BOX` (un IDoc échange en général des codes ISO, par exemple `PCE` pour la pièce) | Simplifié |
+| `DIRECT` | Toujours `1` (sortant) dans le fichier ; le système récepteur ne le réécrit pas | Simplifié |
+| Validation | Contrôles de structure et de règles de gestion dans `validation.py`, sans schéma XSD | Remplacé |
+
+**Dans un vrai projet**, on récupérerait la définition exacte du type de base sur le système cible (documentation de l'IDoc dans **WE60**, qui permet aussi d'obtenir son schéma XML), puis on validerait les messages contre ce schéma et on testerait avec **WE19**. Ce schéma n'est pas reproduit ici : il appartient à SAP et se génère depuis un système sous licence.

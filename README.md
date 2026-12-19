@@ -1,25 +1,37 @@
 # Flux EDI intersociétés ORDERS / ORDRSP — Simulateur d'intégration ERP
 
-> Simulation pédagogique d'un flux EDI **Procure-to-Pay ↔ Order-to-Cash** entre deux systèmes ERP indépendants, inspirée de l'architecture **SAP S/4HANA ALE/EDI** (IDocs ORDERS05 / ORDRSP, logique MM et SD).
-
-![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-2_bases-003B57?logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-12%2F12_passed-1f9d55)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-13%2F13_passed-1f9d55)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
+![Type](https://img.shields.io/badge/projet-p%C3%A9dagogique-orange)
 
-> ⚠️ **Projet pédagogique.** Aucun système SAP n'est installé ni configuré. Les messages XML reproduisent la **structure et la logique** du type de base ORDERS05, sans être validés contre un schéma SAP officiel. La correspondance entre le simulateur et un vrai SAP est détaillée dans [`documentation/sap_vs_simulation.md`](documentation/sap_vs_simulation.md).
+**Le problème.** Une entreprise industrielle (MECATECH) envoie ses bons de commande par e-mail à son fournisseur (INDUSPARTS), qui les ressaisit ; les confirmations reviennent par téléphone et ne sont jamais enregistrées chez le client.
+
+**Le résultat.** Un simulateur qui automatise ce flux entre deux ERP indépendants, sur le modèle SAP S/4HANA ALE/EDI : bon de commande (logique MM) → message **ORDERS** → commande client et contrôle du stock (logique SD) → confirmation **ORDRSP** → mise à jour du bon de commande, avec gestion des erreurs, retraitement et supervision.
+
+**▶ [Voir le moniteur EDI en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** — cliquez sur « Details » sous un message pour voir son historique, ses erreurs et son contenu XML.
 
 ![Moniteur EDI](documentation/images/monitor.png)
-**▶ [Voir le moniteur EDI interactif en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** : cliquez sur « Details » sous un message pour voir son historique, ses erreurs et son contenu XML.
 
+> ⚠️ **Simulation pédagogique.** Aucun système SAP n'est installé ni configuré. Les messages XML reprennent les noms de segments et de champs d'ORDERS05, sans validation contre le schéma SAP officiel. Ce qui est simulé et ce qu'exigerait un vrai SAP : [`sap_vs_simulation.md`](documentation/sap_vs_simulation.md).
 
 ---
 
-## 1. Le cas métier
+## Démarrage rapide
 
-**MECATECH Industries** (Sousse) achète des composants industriels à son fournisseur **INDUSPARTS Distribution** (Tunis). Aujourd'hui, la commande part par e-mail, est ressaisie chez le fournisseur et la confirmation revient par téléphone.
+Prérequis : Python 3.10 ou plus récent (testé avec 3.14). Aucune bibliothèque à installer.
 
-Le projet automatise ce flux :
+```bash
+git clone https://github.com/Rihem10/industrial-erp-edi-integration.git
+cd industrial-erp-edi-integration
+
+python src/main.py scenarios          # 7 scénarios métier + ouverture du moniteur HTML
+python src/main.py demo               # un bon de commande suivi étape par étape
+python src/main.py                    # menu interactif (13 options)
+python tests/test_integration.py      # 13 tests + reports/test_report.md
+```
+
+## Le flux
 
 ```mermaid
 sequenceDiagram
@@ -36,119 +48,66 @@ sequenceDiagram
     A->>A: Confirmations par poste (≈ EKES) → statut 53
 ```
 
-## 2. Fonctionnalités
+## Ce que le projet couvre
 
 | Domaine | Fonctionnalités | Équivalent SAP |
 |---|---|---|
-| ERP A (MM) | Création, envoi et suivi des bons de commande ; réception des confirmations ; avertissement d'écart de prix | ME21N, ME23N, sortie NEU, EKES |
+| ERP A (MM) | Bons de commande, envoi ORDERS, réception des confirmations, avertissements d'écart de prix et de date | ME21N, ME23N, sortie NEU, EKES |
 | Messages | XML inspirés d'ORDERS05 : `EDI_DC40`, `E1EDK01`, `E1EDK14`, `E1EDK03`, `E1EDKA1`, `E1EDK02`, `E1EDP01`, `E1EDP20`, `E1EDP19` | ORDERS / ORDRSP |
 | Mapping | Partenaires, articles client → fournisseur, unités (BOX → PC), dates | WE20, EDPAR, KNMT (VD51) |
 | ERP B (SD) | Validation, contrôle de disponibilité avec réservation, commande client, confirmation totale / partielle / rejet | `IDOC_INPUT_ORDERS`, VA01, ATP, BA00 |
 | Supervision | Statuts 30 / 03 / 64 / 53 / 51 / 56 / 68, historique, détail des erreurs, doublons, **retraitement** | WE02, EDIDS, BD87 |
-| Qualité | 12 tests d'intégration automatisés + rapport, moniteur HTML | Cahier de recette |
+| Décisions métier | Qui traite une confirmation partielle, un rejet, un écart de prix, une date décalée ; quand une commande est « confirmée » | [Spécifications, 7.1 et 7.2](documentation/functional_specifications.md) |
 
-## 3. Démarrage rapide
-
-Prérequis : **Python 3.10 ou plus récent**. Aucune bibliothèque externe.
-
-```bash
-git clone https://github.com/Rihem10/industrial-erp-edi-integration.git
-cd industrial-erp-edi-integration
-
-python src/main.py scenarios          # charge 7 scénarios métier et ouvre le moniteur HTML
-python src/main.py demo               # flux complet d'un bon de commande, étape par étape
-python src/main.py                    # menu interactif (13 options)
-python tests/test_integration.py      # 12 tests + reports/test_report.md
-```
-
-Le guide complet est dans [`documentation/user_guide.md`](documentation/user_guide.md).
-
-## 4. Scénarios testés
+## Scénarios testés — 13 / 13
 
 | # | Scénario | Résultat attendu |
 |---|---|---|
 | T1 | Confirmation totale | Bon de commande `CONFIRMED` |
 | T2 | Confirmation partielle (8 commandés, stock 5) | 5 confirmés, `PARTIALLY_CONFIRMED` |
 | T3 | Rejet (stock 0) | Quantité confirmée 0, `REJECTED` |
-| T4 | Article sans correspondance | Statut 51 · ERR-MAT-001 · aucune commande client |
-| T5 | Émetteur inconnu | Statut 56 · ERR-PRT-001 |
-| T6 | Quantité 0 injectée dans le XML | Statut 51 · ERR-QTY-001 |
-| T7 | Date de livraison absente | Statut 51 · ERR-DAT-001 |
-| T8 | Message reçu deux fois | Statut 68 · une seule commande client |
+| T4 | Article sans correspondance | 51 · ERR-MAT-001 · aucune commande client |
+| T5 | Émetteur inconnu | 56 · ERR-PRT-001 |
+| T6 | Quantité 0 injectée dans le XML | 51 · ERR-QTY-001 |
+| T7 | Date de livraison absente | 51 · ERR-DAT-001 |
+| T8 | Message reçu deux fois | 68 · une seule commande client |
 | T9 | Erreur → correspondance créée → retraitement | 51 → 53, même DOCNUM |
 | T10 | Conversion d'unité | 3 BOX = 300 PC, confirmé en 3 BOX |
-| T11 | Écart de prix | Statut 53 + avertissement WRN-PRC-001 |
+| T11 | Écart de prix | 53 + WRN-PRC-001 |
 | T12 | Retraitement interdit (53 ou 68) | Refus |
+| T13 | Date confirmée plus tardive que la date demandée | 53 + WRN-DAT-001 |
 
-Résultat : **12 / 12** — voir [`reports/test_report.md`](reports/test_report.md) et le [plan de test](documentation/test_plan.md).
+Rapport : [`reports/test_report.md`](reports/test_report.md) · Traçabilité besoin → exigence → règle → test : [plan de test](documentation/test_plan.md).
 
-## 5. Architecture
+## Architecture
 
 Deux bases SQLite **séparées**, une par ERP : comme deux vrais systèmes, ERP A et ERP B ne communiquent **que** par messages.
-
-```
-industrial-erp-edi-integration/
-├── database/        schémas SQL des deux ERP + données de référence
-├── documentation/   spécifications, architecture, processus, mapping, tests, guide
-├── messages/        ports simulés : outbox · inbox · archive · error · samples
-├── reports/         rapport de test (+ moniteur HTML généré)
-├── src/             12 modules Python (bibliothèque standard uniquement)
-└── tests/           tests d'intégration
-```
 
 | Module | Rôle |
 |---|---|
 | `customer_erp.py` | ERP A : bons de commande, envoi ORDERS, réception ORDRSP |
 | `supplier_erp.py` | ERP B : réception ORDERS, contrôle de stock, commande client, envoi ORDRSP |
 | `edi_generator.py` / `edi_parser.py` | Écriture et lecture des messages ORDERS05 |
-| `validation.py` / `mapping_engine.py` | Contrôles des règles de gestion et conversions |
+| `validation.py` / `mapping_engine.py` | Règles de gestion et conversions |
 | `edi_transport.py` | Transport, aiguillage par type de message, retraitement (≈ BD87) |
-| `error_management.py` | DOCNUM, statuts, erreurs, doublons |
-| `monitor.py` | Moniteur HTML (≈ WE02) |
+| `error_management.py` / `monitor.py` | Statuts, erreurs, doublons ; moniteur HTML (≈ WE02) |
 
-Détails : [`documentation/architecture.md`](documentation/architecture.md).
-
-## 6. Exemple de message (extrait de l'ORDERS)
-
-```xml
-<ORDERS05>
-  <IDOC BEGIN="1">
-    <EDI_DC40 SEGMENT="1">
-      <DOCNUM>1000000000000001</DOCNUM>
-      <IDOCTYP>ORDERS05</IDOCTYP>
-      <MESTYP>ORDERS</MESTYP>
-      <SNDPRN>MECCLNT100</SNDPRN>
-      <RCVPRN>INDCLNT200</RCVPRN>
-    </EDI_DC40>
-    <E1EDKA1 SEGMENT="1"><PARVW>AG</PARVW><PARTN>100210</PARTN></E1EDKA1>
-    <E1EDK02 SEGMENT="1"><QUALF>001</QUALF><BELNR>4500000001</BELNR></E1EDK02>
-    <E1EDP01 SEGMENT="1">
-      <POSEX>000010</POSEX><MENGE>100</MENGE><MENEE>PC</MENEE>
-      <E1EDP20 SEGMENT="1"><WMENG>100</WMENG><EDATU>20270102</EDATU></E1EDP20>
-      <E1EDP19 SEGMENT="1"><QUALF>001</QUALF><IDTNR>MEC-RLT-6205</IDTNR></E1EDP19>
-    </E1EDP01>
-  </IDOC>
-</ORDERS05>
-```
-
-Messages complets : [`ORDERS05_sample.xml`](messages/samples/ORDERS05_sample.xml) · [`ORDRSP_sample.xml`](messages/samples/ORDRSP_sample.xml).
-
-## 7. Documentation
+## Documentation
 
 | Document | Contenu |
 |---|---|
-| [Spécifications fonctionnelles](documentation/functional_specifications.md) | Contexte, AS-IS / TO-BE, données de référence, 16 règles de gestion, statuts, codes d'erreur |
-| [Architecture](documentation/architecture.md) | Composants, modèle de données, cycle de vie des messages, choix techniques |
+| [Spécifications fonctionnelles](documentation/functional_specifications.md) | AS-IS / TO-BE, données de référence, 17 règles de gestion, **décisions métier**, statuts, codes d'erreur |
 | [Flux de processus](documentation/process_flow.md) | Diagrammes de séquence, logigrammes, RACI |
-| [Mapping EDI](documentation/edi_mapping.xlsx) | Champ par champ : source, cible, règle, référence SAP ([version CSV](documentation/edi_mapping.csv)) |
-| [Plan de test](documentation/test_plan.md) | Stratégie, cas de test, traçabilité règles ↔ tests |
+| [Mapping EDI](documentation/edi_mapping.xlsx) | Champ par champ : source, cible, règle, référence SAP ([CSV](documentation/edi_mapping.csv)) |
+| [Plan de test](documentation/test_plan.md) | Cas de test, matrice de traçabilité, stratégie d'erreurs |
+| [Architecture](documentation/architecture.md) | Composants, modèle de données, cycle de vie des messages |
+| [SAP réel ↔ simulation](documentation/sap_vs_simulation.md) | Correspondance objet par objet, paramétrage d'un vrai projet, **conformité du format ORDERS05** |
 | [Guide utilisateur](documentation/user_guide.md) | Installation, menu, procédure de support |
-| [SAP réel ↔ simulation](documentation/sap_vs_simulation.md) | Ce qui est simulé et ce qu'exigerait un vrai SAP S/4HANA |
 
-## 8. Limites et évolutions
+## Limites et évolutions
 
-Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV), facture (INVOIC), ATP complet, validation XSD, sécurité du transport (AS2, SFTP). Ces évolutions sont décrites dans l'architecture.
+Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV), facture (INVOIC), confirmations successives d'un même poste, ATP complet, validation XSD, sécurité du transport (AS2, SFTP).
 
 ---
 
-**Auteur :** Rihem Ben Othmen — élève ingénieur en génie industriel, ENIB · Projet portfolio préparé pour le sujet de PFE *« Conception et mise en œuvre d'un flux EDI intersociétés par IDocs ORDERS / ORDRSP entre deux systèmes SAP S/4HANA »*.
+**Auteur :** Rihem Ben Othmen — génie industriel, ENIB · Projet portfolio préparé pour le sujet de PFE *« Conception et mise en œuvre d'un flux EDI intersociétés par IDocs ORDERS / ORDRSP entre deux systèmes SAP S/4HANA »*.

@@ -41,7 +41,7 @@ SUPPLIER = "300045"
 # ---------------------------------------------------------------------
 # Test helpers
 # ---------------------------------------------------------------------
-def send_order(items: list, mutate=None) -> str:
+def send_order(items: list, mutate=None, requested: str = DELIVERY) -> str:
     """
     Create and send a purchase order, then move the ORDERS to the inbox.
 
@@ -50,7 +50,7 @@ def send_order(items: list, mutate=None) -> str:
     :return: purchase order number
     """
     po_number = customer_erp.create_purchase_order(
-        SUPPLIER, [{"material_code": m, "quantity": q, "requested_date": DELIVERY} for m, q in items]
+        SUPPLIER, [{"material_code": m, "quantity": q, "requested_date": requested} for m, q in items]
     )
     sent = customer_erp.send_purchase_order(po_number)
     if mutate:
@@ -207,6 +207,18 @@ class IntegrationTests(unittest.TestCase):
         for docnum in (posted["docnum"], duplicate["docnum"]):        # status 53, then 68
             with self.assertRaises(edi_transport.ReprocessingError):
                 edi_transport.reprocess_message("supplier", docnum)
+
+
+    def test_T13_later_confirmed_date_warning(self):
+        """T13 - Delivery requested tomorrow, supplier lead time 3 days -> status 53 with WRN-DAT-001"""
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        po = send_order([("MEC-RLT-6205", 10)], requested=tomorrow)
+        _, customer_result = round_trip()
+        self.assertEqual(customer_result["status"], "53")
+        self.assertIn("WRN-DAT-001", error_codes("customer", customer_result["docnum"]))
+        confirmation = customer_erp.get_confirmations(po)[0]
+        self.assertGreater(confirmation["confirmed_date"], tomorrow)
+        self.assertEqual(customer_erp.get_purchase_order(po)["status"], "CONFIRMED")
 
 
 # ---------------------------------------------------------------------

@@ -3,7 +3,7 @@
 | Élément | Valeur |
 |---|---|
 | Document | Plan de test et cahier de recette |
-| Version | 1.0 |
+| Version | 1.1 |
 | Date | 19/12/2026 |
 | Script | `tests/test_integration.py` |
 | Rapport | [`reports/test_report.md`](../reports/test_report.md) |
@@ -54,6 +54,7 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | T10 | Conversion d'unité | 3 × MEC-JNT-T25 (BOX) | Commande client de 300 PC, confirmation de 3 BOX | ✅ |
 | T11 | Écart de prix | 10 × MEC-CPT-IND8 | ORDRSP au statut 53 + WRN-PRC-001 | ✅ |
 | T12 | Retraitement interdit | Retraitement d'un message 53, puis d'un message 68 | Refus (`ReprocessingError`) dans les deux cas | ✅ |
+| T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain ; délai minimal du fournisseur : 3 jours | ORDRSP au statut 53 + WRN-DAT-001, date confirmée > date demandée, bon de commande `CONFIRMED` | ✅ |
 
 ## 5. Traçabilité règles de gestion ↔ tests
 
@@ -66,25 +67,43 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | RG-06 | Quantité > 0 | T6 |
 | RG-07 | Date présente | T7 |
 | RG-09 / 10 / 11 | Confirmation totale / partielle / rejet | T1, T2, T3 |
-| RG-12 | Date confirmée ≥ aujourd'hui + 3 jours | T1 à T3 |
+| RG-12 | Date confirmée ≥ aujourd'hui + 3 jours | T13 (vérifie explicitement le décalage) |
 | RG-13 | Écart de prix = avertissement | T11 |
+| RG-17 | Date confirmée plus tardive = avertissement | T13 |
 | RG-14 | Statut global de la commande | T1, T2, T3 |
 | RG-16 | Tout ou rien | T4, T6 (aucune commande client créée) |
 | EF-S03 / S04 | Retraitement autorisé (51) / interdit (68) | T9, T12 |
 
-## 6. Exécution
+## 6. Matrice de traçabilité : besoin → exigence → règle → test → résultat
+
+| Besoin métier (spécifications, 1.2) | Exigence | Règle | Test | Résultat observé (rapport du 19/12/2026) |
+|---|---|---|---|---|
+| P1 · Supprimer la double saisie | EF-A03, EF-B04, EF-B06 | RG-09 | T1 | ✅ Commande client créée sans ressaisie, ORDRSP 53 |
+| P5 · Codes articles différents | EF-M01, EF-M05 | RG-05 | T4, T9 | ✅ 51 sans correspondance, 53 après correction |
+| P5 · Unités différentes | EF-M03 | — | T10 | ✅ 3 BOX → 300 PC → 3 BOX confirmées |
+| P3 · Confirmations visibles chez le client | EF-A04, EF-A05, EF-A06 | RG-10, RG-11, RG-14 | T1, T2, T3 | ✅ `CONFIRMED`, `PARTIALLY_CONFIRMED`, `REJECTED` |
+| P3 · Planification sur des dates fiables | EF-A09 | RG-12, RG-17 | T13 | ✅ Date décalée enregistrée + WRN-DAT-001 |
+| Maîtrise des prix | EF-A07 | RG-13 | T11 | ✅ 53 + WRN-PRC-001, prix du bon de commande inchangé |
+| Fiabiliser les données reçues | EF-B02 | RG-03, RG-06, RG-07, RG-16 | T5, T6, T7 | ✅ 56 / 51, aucune commande client créée |
+| P4 · Traçabilité | EF-E03, EF-E05, EF-S01 | RG-02 | T8 | ✅ Doublon au statut 68, historique complet |
+| Corriger sans ressaisir | EF-S03, EF-S04 | — | T9, T12 | ✅ Retraitement du même DOCNUM ; refus sur 53 et 68 |
+
+Le détail de chaque exécution figure dans [`reports/test_report.md`](../reports/test_report.md).
+
+## 7. Exécution
 
 ```bash
 python tests/test_integration.py
 ```
 
-Critère d'acceptation : **12 tests réussis sur 12**. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
+Critère d'acceptation : **13 tests réussis sur 13**. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
 
-## 7. Stratégie de gestion des erreurs
+## 8. Stratégie de gestion des erreurs
 
 | Type d'erreur | Statut | Fichier déplacé vers | Action du support |
 |---|---|---|---|
 | Structure, données, mapping | 51 | `messages/error/` | Corriger la donnée de base, puis retraiter (option 9 du menu) |
 | Partenaire inconnu | 56 | `messages/error/` | Créer le partenaire, puis retraiter |
 | Doublon | 68 | `messages/error/` | Aucune : le message est conservé pour la traçabilité |
-| Écart de prix | 53 + avertissement | `messages/archive/` | Vérification par l'acheteur |
+| Écart de prix | 53 + WRN-PRC-001 | `messages/archive/` | Vérification par l'acheteur |
+| Date confirmée plus tardive | 53 + WRN-DAT-001 | `messages/archive/` | Replanification par l'acheteur et la production |

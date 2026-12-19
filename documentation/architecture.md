@@ -79,7 +79,7 @@ flowchart LR
 | `src/edi_transport.py` | Transfert outbox → inbox, aiguillage par type de message, **retraitement** | Port, profil partenaire WE20, **BD87** |
 | `src/monitor.py` | Tableau de bord HTML : indicateurs, messages, historiques, erreurs, contenu XML | WE02 / WE05 |
 | `src/main.py` | Menu interactif (13 options), démonstration, chargement des scénarios | Écran utilisateur (SAP GUI) |
-| `tests/test_integration.py` | 12 tests d'intégration automatisés (T1 à T12) + rapport Markdown | Cahier de recette |
+| `tests/test_integration.py` | 13 tests d'intégration automatisés (T1 à T13) + rapport Markdown | Cahier de recette |
 
 ---
 

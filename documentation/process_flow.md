@@ -148,8 +148,11 @@ flowchart TD
     C1 -- Oui --> U[Enregistre la confirmation par poste]
     U --> P{Prix confirmé = prix du bon de commande ?}
     P -- Non --> W[Avertissement WRN-PRC-001]
-    P -- Oui --> ST
-    W --> ST[Calcul du statut global du bon de commande]
+    P -- Oui --> D{Date confirmée après la date demandée ?}
+    W --> D
+    D -- Oui --> WD[Avertissement WRN-DAT-001]
+    D -- Non --> ST
+    WD --> ST[Calcul du statut global du bon de commande]
     ST --> F([ORDRSP — statut 53])
 ```
 

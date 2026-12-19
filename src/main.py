@@ -150,23 +150,23 @@ def run_end_to_end() -> None:
 def load_scenarios() -> None:
     """
     Load a realistic day of EDI traffic, to show every case in the monitor:
-    full / partial / rejected confirmation, unit conversion, price warning,
+    full / partial / rejected confirmation, unit conversion, price and date warnings,
     missing mapping (51) corrected and reprocessed, duplicate (68), invalid quantity (51).
     """
     delivery = (date.today() + timedelta(days=10)).isoformat()
     reset_environment()
 
-    def order(items):
+    def order(items, requested=delivery):
         po = customer_erp.create_purchase_order(
-            SUPPLIER, [{"material_code": m, "quantity": q, "requested_date": delivery} for m, q in items])
+            SUPPLIER, [{"material_code": m, "quantity": q, "requested_date": requested} for m, q in items])
         return po, customer_erp.send_purchase_order(po)
 
     print("  1. Partial confirmation + price warning (bearings, motors, sensors)")
     order([("MEC-RLT-6205", 100), ("MEC-MOT-075", 8), ("MEC-CPT-IND8", 10)])
     print("  2. Rejected order (V-belts, stock 0)")
     order([("MEC-CRR-A40", 20)])
-    print("  3. Unit conversion (3 BOX of O-rings = 300 PC)")
-    order([("MEC-JNT-T25", 3)])
+    print("  3. Unit conversion (3 BOX = 300 PC), urgent date tomorrow -> confirmed later, date warning")
+    order([("MEC-JNT-T25", 3)], requested=(date.today() + timedelta(days=1)).isoformat())
     print("  4. New material without mapping (hydraulic filter) -> status 51")
     order([("MEC-FLT-H10", 10)])
     print("  5. Invalid quantity injected in the XML -> status 51")

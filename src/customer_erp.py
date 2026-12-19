@@ -264,7 +264,8 @@ def process_inbound_ordrsp(file_path, docnum: str = None) -> dict:
     are stored per item (table EKES, tab "Confirmations" in ME22N).
 
     Checks: structure, duplicate (RG-02), known sender (RG-03),
-    existing purchase order (RG-15), price comparison (RG-13, warning only).
+    existing purchase order (RG-15), price comparison (RG-13, warning only),
+    confirmed date later than requested (RG-17, warning only).
     :param docnum: existing DOCNUM when the message is reprocessed (BD87)
     :return: dict with docnum, status, po_number, po_status, errors, warnings
     """
@@ -357,6 +358,14 @@ def process_inbound_ordrsp(file_path, docnum: str = None) -> dict:
                             f"differs from PO price {po_item['net_price']:.3f}.")
                     error_management.record_error(connection, docnum, "WRN-PRC-001", text,
                                                   "E1EDP01", "VPREI", confirmed_price)
+                    result["warnings"].append(text)
+
+                # RG-17: confirmed date later than requested = warning for the buyer (MRP impact)
+                if confirmed_date and po_item["requested_date"] and confirmed_date > po_item["requested_date"]:
+                    text = (f"Item {item_no}: confirmed date {confirmed_date} is later than "
+                            f"requested date {po_item['requested_date']}.")
+                    error_management.record_error(connection, docnum, "WRN-DAT-001", text,
+                                                  "E1EDP20", "EDATU", confirmed_date)
                     result["warnings"].append(text)
 
             if result["status"] is None:                  # no error in the items
