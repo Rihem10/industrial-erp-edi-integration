@@ -4,192 +4,358 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulateur EDI ORDERS / ORDRSP</title>
-<meta name="claude:search" content="Simulateur interactif d’un flux EDI intersociétés ORDERS / ORDRSP entre un ERP client (logique SAP MM) et un ERP fournisseur (logique SAP SD). On crée des bons de commande, on envoie les messages, on provoque des erreurs, on corrige et on retraite, puis on suit les statuts dans un moniteur inspiré de WE02. Trois colonnes ERP A, couche EDI, ERP B, en-tête bleu nuit et pastilles de statut colorées.">
+<meta name="claude:search" content="Simulateur interactif d’un flux EDI intersociétés ORDERS / ORDRSP entre un ERP client (logique SAP MM) et un ERP fournisseur (logique SAP SD). Démos guidées pas à pas (flux normal, erreur 51 et retraitement, reliquat, doublon), schéma du flux, trois colonnes ERP A, couche EDI, ERP B, et moniteur inspiré de WE02. Style sobre, typographie IBM Plex.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0e141b);--card:light-dark(#ffffff,#17202a);--ink:light-dark(#152230,#e6edf3);--soft:light-dark(#566577,#9fb0c0);--line:light-dark(#dfe5ec,#283543);--navy:#102a43;--a:light-dark(#2357b5,#7aa7ff);--b:light-dark(#8a5a00,#f0b44c);--edi:light-dark(#0b7a6e,#4fd3c2);--ok:light-dark(#1b7f4a,#4cc985);--err:light-dark(#b42318,#ff7a6e);--warn:light-dark(#a15c00,#f5a524);--grey:light-dark(#5f6b7a,#9aa6b2)}
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f7fa,#0b1016);--card:light-dark(#ffffff,#121922);--sunk:light-dark(#f1f4f8,#0e151d);--hover:light-dark(#f6f8fb,#16202b);
+--ink:light-dark(#0f172a,#e6ebf1);--ink2:light-dark(#334155,#c3ccd6);--soft:light-dark(#64748b,#8f9caa);--line:light-dark(#e3e8ef,#222d3a);--line2:light-dark(#cfd7e2,#2e3b4a);
+--a:light-dark(#1d4ed8,#7aa2ff);--edi:light-dark(#0f766e,#3fcfbd);--b:light-dark(#6d28d9,#b69cff);
+--ok:light-dark(#15803d,#4ade80);--err:light-dark(#b91c1c,#f87171);--warn:light-dark(#b45309,#fbbf24);--info:light-dark(#1d4ed8,#7aa2ff);--grey:light-dark(#64748b,#94a3b8);
+--btn:light-dark(#0f172a,#e6ebf1);--btn-ink:light-dark(#ffffff,#0b1016);
+--shadow:0 1px 2px rgb(15 23 42/.05),0 1px 3px rgb(15 23 42/.04);--shadow2:0 4px 24px rgb(15 23 42/.08);--r:12px;
+--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.15}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:var(--coach-h,0px);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.25;letter-spacing:-.005em}
 button,select,input{font:inherit;color:inherit}
-.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
-.btn:hover{border-color:var(--a)}.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.p{background:var(--a);border-color:var(--a);color:light-dark(#fff,#0e141b)}
-.btn.s{min-height:34px;padding:0 10px;font-size:13px}
-code,.mono{font-family:'JetBrains Mono',Consolas,monospace}
-:focus-visible{outline:3px solid var(--a);outline-offset:2px}
-.bd{display:inline-block;font:600 12px 'JetBrains Mono',monospace;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
-.s53,.s03{background:var(--ok)}.s30,.s64{background:var(--a)}.s51,.s56{background:var(--err)}.s68{background:var(--grey)}
-.ds{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
-.CONFIRMED{color:var(--ok)}.PARTIALLY_CONFIRMED{color:var(--warn)}.REJECTED{color:var(--err)}.SENT{color:var(--a)}.CREATED{color:var(--grey)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+code,.mono{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--a) 22%,transparent)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-weight:500;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;box-shadow:var(--shadow)}
+.btn:hover{background:var(--hover);border-color:var(--soft)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.p{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.btn.p:hover{background:color-mix(in srgb,var(--btn) 86%,var(--a))}
+.btn.s{min-height:32px;padding:0 11px;font-size:13px}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--soft)}.btn.ghost:hover{color:var(--ink);background:var(--sunk)}
+.btn svg{width:14px;height:14px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.muted{color:var(--soft)}
+/* status pills: tinted, readable */
+.bd{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:4px 8px 4px 4px;border-radius:6px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.bd i{font:600 11px var(--mono);font-style:normal;color:var(--card);background:var(--c);border-radius:4px;padding:2px 5px}
+.s53,.s03{--c:var(--ok)}.s30,.s64{--c:var(--info)}.s51,.s56{--c:var(--err)}.s68{--c:var(--grey)}
+.ds{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink2)}
+.ds::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c,var(--grey))}
+.CONFIRMED{--c:var(--ok)}.PARTIALLY_CONFIRMED{--c:var(--warn)}.REJECTED{--c:var(--err)}.SENT{--c:var(--info)}.CREATED,.OPEN{--c:var(--grey)}
+/* guided-demo highlight */
+.zone{transition:box-shadow .3s,border-color .3s;scroll-margin-top:16px}
+.zone.focus{border-color:var(--edi)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--edi) 22%,transparent),var(--shadow)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--edi) 40%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.zone.focus.ping{animation:pulse 1s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+
 <style>
-header{background:var(--navy);color:#f3f5f8}
-header .w{max-width:1400px;margin:0 auto;padding:22px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
-header h1{font-size:clamp(22px,3vw,30px);font-weight:800}
-header p{margin:4px 0 0;color:#bcccdc;font-size:14px}
-header .acts{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
-header .btn{background:transparent;color:#f3f5f8;border-color:#486581}
-header .btn.p{background:#4fd3c2;border-color:#4fd3c2;color:#102a43}
-.steps{max-width:1400px;margin:0 auto;padding:16px 20px 0;display:flex;flex-wrap:wrap;gap:8px}
-.steps span{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--soft)}
-.steps b{color:var(--a);margin-right:6px}
+.shell{background:#0f172a;color:#e6ebf1;border-bottom:1px solid #1e293b}
+.shell .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:32px;height:32px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:grid;place-items:center;flex:none}
+.shell h1{font-size:15px;font-weight:600}
+.shell .sub{font-size:12.5px;color:#94a3b8}
+.shell .sep{width:1px;height:22px;background:#334155}
+.badge{font:500 11px var(--mono);color:#94a3b8;border:1px solid #334155;border-radius:4px;padding:2px 6px}
+.seg{margin-left:auto;display:flex;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;color:#cbd5e1;font-weight:500;font-size:13px;padding:6px 14px;border-radius:6px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:#e6ebf1;color:#0f172a}
+.shell .btn{background:transparent;color:#e6ebf1;border-color:#334155;box-shadow:none}
+.shell .btn:hover{background:#1e293b;border-color:#475569}
+@media(max-width:640px){.shell .sep,.badge,.shell .sub{display:none}}
 </style>
-<header>
-  <div class="w">
-    <div>
-      <h1>Simulateur EDI · ORDERS / ORDRSP</h1>
-      <p>MECATECH (ERP A · logique SAP MM) ⇄ INDUSPARTS (ERP B · logique SAP SD) · simulation pédagogique : tout repart à zéro à chaque chargement</p>
+<header class="shell">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="4" width="5" height="10" rx="1.5" stroke="#7aa2ff" stroke-width="1.5"/><rect x="12" y="4" width="5" height="10" rx="1.5" stroke="#b69cff" stroke-width="1.5"/><path d="M6.5 7.5h5M11.5 7.5l-1.6-1.6M11.5 10.5h-5M6.5 10.5l1.6 1.6" stroke="#3fcfbd" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      <div><h1>Simulateur EDI</h1><p class="sub">ORDERS / ORDRSP entre deux ERP</p></div>
     </div>
-    <div class="acts">
-      <button class="btn p" id="bScen" type="button">Charger les 8 scénarios</button>
-      <button class="btn" id="bReset" type="button">Réinitialiser</button>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="badge">Logique SAP MM · SD</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="mGuide" aria-pressed="true">Démo guidée</button>
+      <button type="button" id="mFree" aria-pressed="false">Mode libre</button>
     </div>
+    <button class="btn s" id="bReset" type="button"><svg viewBox="0 0 16 16" fill="none"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5V5h2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Réinitialiser</button>
   </div>
 </header>
-<div class="steps" aria-label="Mode d’emploi">
-  <span><b>1</b>Créez un bon de commande</span><span><b>2</b>Envoyez l’ORDERS (avec ou sans erreur)</span><span><b>3</b>Lancez le cycle EDI</span><span><b>4</b>Ouvrez un message dans le moniteur, corrigez, retraitez</span>
-</div>
 
 <style>
-.kpis{max-width:1400px;margin:0 auto;padding:16px 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
-.kpis div{background:var(--card);border:1.5px solid var(--line);border-top:4px solid var(--ink);border-radius:12px;padding:12px 14px}
-.kpis b{display:block;font-size:28px;font-weight:800;line-height:1.1}
-.kpis span{font-size:13px;color:var(--soft)}
-.kpis .k2{border-top-color:var(--ok)}.kpis .k3{border-top-color:var(--err)}.kpis .k4{border-top-color:var(--grey)}.kpis .k5{border-top-color:var(--warn)}.kpis .k6{border-top-color:var(--a)}
+.intro{padding-top:40px;padding-bottom:8px}
+.intro .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center}
+.intro h2{font-size:clamp(26px,3.2vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:10px}
+.intro .lead>div>p.txt{margin-top:14px;color:var(--ink2);font-size:16px;max-width:56ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.facts span{font-size:12.5px;color:var(--ink2);padding:4px 10px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.sectitle{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:36px;flex-wrap:wrap}
+.sectitle h2{font-size:17px;font-weight:600}
+.sectitle p{font-size:13.5px;color:var(--soft)}
+.demos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.demo{text-align:left;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .15s,box-shadow .15s}
+.demo:hover{border-color:var(--line2);box-shadow:var(--shadow2)}
+.demo[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.demo .n{display:flex;justify-content:space-between;align-items:center}
+.demo .n b{font:600 12px var(--mono);color:var(--soft)}
+.demo .n small{font-size:12px;color:var(--soft)}
+.demo h3{font-size:15px;font-weight:600}
+.demo p{font-size:13px;color:var(--ink2);line-height:1.5}
+.demo .tag{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font:500 11.5px var(--mono);color:var(--soft)}
+.demo .go{position:absolute;right:14px;bottom:12px;color:var(--soft);transition:transform .15s,color .15s}
+.demo:hover .go{transform:translateX(3px);color:var(--ink)}
+.freehelp{display:none;margin-top:12px;padding:14px 16px;gap:8px;flex-wrap:wrap;align-items:center}
+.freehelp span{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px;padding-right:12px}
+.freehelp span b{font:600 11px var(--mono);width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--sunk);border:1px solid var(--line);color:var(--ink)}
+body.free .demos,body.free .sectitle.g{display:none}body.free .freehelp{display:flex}
+@media(max-width:1060px){.demos{grid-template-columns:repeat(2,minmax(0,1fr))}.intro .lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.demos{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 16px}}
+</style>
+<section class="intro wrap" aria-labelledby="hIntro">
+  <div class="lead">
+    <div>
+      <p class="eyebrow">Simulation pédagogique · sans installation</p>
+      <h2 id="hIntro">Une commande échangée entre deux ERP, sans aucune ressaisie</h2>
+      <p class="txt">Le client MECATECH envoie un bon de commande (ORDERS). Le fournisseur INDUSPARTS le contrôle, traduit les données, réserve son stock et renvoie une confirmation (ORDRSP). Chaque message laisse un statut traçable.</p>
+      <div class="facts"><span>Structure IDoc ORDERS05</span><span>Statuts 30 · 03 · 64 · 53 · 51 · 68</span><span>Réinitialisé à chaque chargement</span></div>
+    </div>
+    <div id="flowSlot"></div>
+  </div>
+  <div class="sectitle g"><h2>Démos guidées</h2><p>Choisissez un scénario : la page vous guide étape par étape.</p></div>
+  <div class="demos" id="demos"></div>
+  <div class="sectitle f" style="display:none"></div>
+  <div class="card freehelp" aria-label="Mode d’emploi du mode libre">
+    <span><b>1</b>Créez un bon de commande</span><span><b>2</b>Envoyez l’ORDERS, avec ou sans erreur</span><span><b>3</b>Lancez le cycle EDI</span><span><b>4</b>Ouvrez un message, corrigez, retraitez</span>
+    <button class="btn s" id="bScen" type="button" style="margin-left:auto">Charger 8 scénarios</button>
+  </div>
+</section>
+
+<style>
+.flow{padding:20px 20px 16px}
+.flow .row{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1fr);align-items:center}
+.node{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden}
+.node::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--c)}
+.node .eyebrow{font-size:10.5px;color:var(--c)}
+.node b{display:block;font-size:14px;font-weight:600;margin-top:2px}
+.node small{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.node.na{--c:var(--a)}.node.nb{--c:var(--b)}.node.ne{--c:var(--edi);background:var(--sunk)}
+.node.on{border-color:var(--edi);box-shadow:0 0 0 3px color-mix(in srgb,var(--edi) 20%,transparent)}
+.arr{display:block;width:56px;height:44px}
+.arr text{font:500 8.5px var(--mono);fill:var(--soft)}
+.flow .cap{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft);display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.flow .cap span{display:flex;align-items:center;gap:6px}
+.flow .cap i{width:14px;height:2px;border-radius:1px;background:var(--c)}
+@keyframes flash{0%{background:color-mix(in srgb,var(--edi) 22%,var(--sunk))}100%{background:var(--sunk)}}
+.node.ne.flash{animation:flash .9s ease-out}
+@media(max-width:560px){.flow .row{grid-template-columns:minmax(0,1fr)!important}.flow .arr{width:44px!important;height:36px;margin:2px auto;transform:rotate(90deg)}.flow .arr text{display:none}.node{padding:10px 12px!important}.node b{font-size:14px!important}}
+</style>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:32px}
+.kpi{padding:14px 16px;display:flex;flex-direction:column-reverse;gap:4px;position:relative}
+.kpi b{font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.kpi span{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:7px}
+.kpi span::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--c,var(--ink2));flex:none}
+.kpi.k2{--c:var(--ok)}.kpi.k3{--c:var(--err)}.kpi.k4{--c:var(--grey)}.kpi.k5{--c:var(--warn)}.kpi.k6{--c:var(--info)}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
-<section class="kpis" id="kpis" aria-live="polite"></section>
+<section class="wrap"><div class="kpis" id="kpis" aria-live="polite"></div></section>
 
 <style>
-.cols{max-width:1400px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1.05fr);gap:16px;align-items:start}
-.col{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px;border-top:5px solid var(--a)}
-.col.e{border-top-color:var(--edi)}.col.b{border-top-color:var(--b)}
-.col h2{font-size:18px;font-weight:800}
-.col .who{font-size:12px;font-weight:700;margin-bottom:2px}
-.col.a .who{color:var(--a)}.col.e .who{color:var(--edi)}.col.b .who{color:var(--b)}
-.col h3{font-size:14px;margin:18px 0 8px;color:var(--soft);font-weight:700}
-.form{display:grid;grid-template-columns:minmax(0,1fr) 72px 76px auto;gap:8px;align-items:end;margin-top:12px}
-.form label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--soft)}
-.form select,.form input{min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.1fr);gap:16px;align-items:start;margin-top:16px}
+.col{padding:0;overflow:hidden}
+.col .hd{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--card)}
+.col .ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:600 12px var(--mono);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 25%,transparent);flex:none}
+.col.a{--c:var(--a)}.col.e{--c:var(--edi)}.col.b{--c:var(--b)}
+.col .hd .eyebrow{font-size:10.5px}
+.col h2{font-size:16px;font-weight:600}
+.col .bdy{padding:4px 18px 18px}
+.col h3{font-size:12px;margin:20px 0 8px;color:var(--soft);font-weight:600;letter-spacing:.05em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.col h3 em{font:500 11.5px var(--mono);font-style:normal;text-transform:none;letter-spacing:0;color:var(--soft);background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) 76px 84px auto;gap:8px;align-items:end}
+.form label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--ink2)}
+.form select,.form input{min-height:38px;border-radius:8px;border:1px solid var(--line2);background:var(--card);padding:0 10px;font-size:15px;box-shadow:var(--shadow)}
+.form select:focus,.form input:focus{border-color:var(--a);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 18%,transparent)}
 .pending{margin:10px 0;padding:0;list-style:none;display:grid;gap:6px}
-.pending li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px}
-.pending button{border:0;background:none;color:var(--err);font-weight:700;cursor:pointer;min-height:32px}
-.msg{font-size:13px;margin:6px 0 0;min-height:1.4em}
+.pending li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
+.pending button{border:0;background:none;color:var(--err);font-size:12.5px;font-weight:500;cursor:pointer;min-height:30px}
+.msg{font-size:13px;margin-top:8px;min-height:1.4em;color:var(--ink2)}
 .msg.err{color:var(--err)}
-.po{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-.po .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.po .num{font-weight:800;font-family:'JetBrains Mono',monospace}
-.po table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
-.po td{padding:4px 4px;border-top:1px solid var(--line);vertical-align:top}
-.po .send{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.po .send select{min-height:34px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;padding:0 6px}
-.conf{color:var(--soft);font-size:12px}
-.empty{color:var(--soft);font-size:13px;font-style:italic}
-.port{background:var(--bg);border-radius:10px;padding:10px;min-height:48px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.file{font:600 11.5px 'JetBrains Mono',monospace;background:var(--card);border:1.5px solid var(--edi);color:var(--edi);border-radius:6px;padding:3px 6px}
-.ebtn{display:grid;gap:8px;margin-top:12px}
-.log{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto;display:grid;gap:6px}
-.log li{font-size:12.5px;border-left:3px solid var(--a);padding:2px 8px}
-.log li.ok{border-color:var(--ok)}.log li.error{border-color:var(--err)}.log li.warn{border-color:var(--warn)}
-.log small{display:block;color:var(--soft);font-size:11px}
-.tb{width:100%;border-collapse:collapse;font-size:12.5px}
-.tb th{text-align:left;color:var(--soft);font-weight:700;border-bottom:2px solid var(--line);padding:5px 4px}
-.tb td{border-bottom:1px solid var(--line);padding:5px 4px}
-.tb .n{text-align:right;font-family:'JetBrains Mono',monospace}
-.missing{background:light-dark(#fff4db,#3a2a0c);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.po{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.po .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.po .num{font:600 13px var(--mono)}
+.po table{width:100%;border-collapse:collapse;font-size:13px}
+.po td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+.po tr:first-child td{border-top:0}
+.po td:first-child{color:var(--soft);width:36px;font-family:var(--mono);font-size:12px;padding-right:0}
+.po td:last-child{text-align:right}
+.po .send{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.po .send select{min-height:32px;border-radius:7px;border:1px solid var(--line2);background:var(--card);font-size:13px;padding:0 8px;flex:1}
+.conf{color:var(--soft);font-size:12.5px}
+.conf b{color:var(--ink);font-weight:600}
+.empty{color:var(--soft);font-size:13px}
+.port{background:var(--sunk);border:1px dashed var(--line2);border-radius:8px;padding:10px;min-height:48px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.file{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink2);border-radius:6px;padding:4px 8px;box-shadow:var(--shadow)}
+.file::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--edi)}
+.ebtn{display:grid;gap:8px;margin-top:16px}
+.log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;display:grid;gap:10px}
+.log li{font-size:13px;color:var(--ink2);padding-left:14px;position:relative;line-height:1.45}
+.log li::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--info)}
+.log li.ok::before{background:var(--ok)}.log li.error::before{background:var(--err)}.log li.warn::before{background:var(--warn)}
+.log small{display:block;color:var(--soft);font:500 11px var(--mono)}
+.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th{text-align:left;color:var(--soft);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);padding:6px 6px}
+.tb td{border-bottom:1px solid var(--line);padding:7px 6px}
+.tb td:first-child{font-family:var(--mono);font-size:12px}
+.tb .n{text-align:right;font-family:var(--mono);font-size:12.5px}
+.tb tr.low td.n:nth-child(2){color:var(--warn);font-weight:600}.tb tr.zero td.n:nth-child(2){color:var(--err);font-weight:600}
+.missing{background:color-mix(in srgb,var(--warn) 8%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:8px;padding:10px 12px;font-size:13px;margin-top:16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2)}
+.missing b{color:var(--ink);font-family:var(--mono);font-size:12.5px;font-weight:600}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.col.b{grid-column:1/-1}}
-@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form label:first-child{grid-column:1/-1}}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form label:first-child{grid-column:1/-1}.flow .row{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr)}.arr{width:36px}.flow{padding:14px}.node{padding:10px 8px}.node b{font-size:12.5px}}
 </style>
-<main class="cols">
-  <section class="col a" aria-labelledby="hA">
-    <p class="who">ERP A · client · logique SAP MM</p>
-    <h2 id="hA">MECATECH Industries</h2>
-    <h3>Nouveau bon de commande (≈ ME21N)</h3>
-    <div class="form">
-      <label>Article<select id="fMat"></select></label>
-      <label>Quantité<input id="fQty" type="number" min="1" step="1" value="10"></label>
-      <label>Livraison (j)<input id="fDays" type="number" min="0" step="1" value="14"></label>
-      <button class="btn" id="bAdd" type="button">+ Poste</button>
+<main class="wrap cols">
+  <section class="card col a zone" id="zA" aria-labelledby="hA">
+    <div class="hd"><div class="ic" aria-hidden="true">A</div><div><p class="eyebrow">ERP client · logique SAP MM</p><h2 id="hA">MECATECH Industries</h2></div></div>
+    <div class="bdy">
+      <h3>Nouveau bon de commande <em>≈ ME21N</em></h3>
+      <div class="form">
+        <label>Article<select id="fMat"></select></label>
+        <label>Quantité<input id="fQty" type="number" min="1" step="1" value="10"></label>
+        <label>Délai (jours)<input id="fDays" type="number" min="0" step="1" value="14"></label>
+        <button class="btn" id="bAdd" type="button">Ajouter</button>
+      </div>
+      <ul class="pending" id="pending"></ul>
+      <button class="btn p" id="bCreate" type="button" disabled>Créer le bon de commande</button>
+      <p class="msg" id="msgA" aria-live="polite"></p>
+      <h3>Bons de commande <em>≈ ME23N</em></h3>
+      <div id="pos"></div>
     </div>
-    <ul class="pending" id="pending"></ul>
-    <button class="btn p" id="bCreate" type="button" disabled>Créer le bon de commande</button>
-    <p class="msg" id="msgA" aria-live="polite"></p>
-    <h3>Bons de commande</h3>
-    <div id="pos"></div>
   </section>
 
-  <section class="col e" aria-labelledby="hE">
-    <p class="who">Couche EDI · ports simulés</p>
-    <h2 id="hE">Transport des messages</h2>
-    <h3>Outbox (envoyés, pas encore transmis)</h3>
-    <div class="port" id="outbox"></div>
-    <h3>Inbox (reçus, à traiter)</h3>
-    <div class="port" id="inbox"></div>
-    <div class="ebtn">
-      <button class="btn p" id="bCycle" type="button">Lancer le cycle EDI complet</button>
-      <button class="btn s" id="bTransfer" type="button">Étape par étape : transmettre outbox → inbox</button>
-      <button class="btn s" id="bProcess" type="button">Étape par étape : traiter l’inbox</button>
+  <section class="card col e zone" id="zE" aria-labelledby="hE">
+    <div class="hd"><div class="ic" aria-hidden="true">EDI</div><div><p class="eyebrow">Couche d’échange · ports simulés</p><h2 id="hE">Transport des messages</h2></div></div>
+    <div class="bdy">
+      <h3>Outbox <em>à transmettre</em></h3>
+      <div class="port" id="outbox"></div>
+      <h3>Inbox <em>à traiter</em></h3>
+      <div class="port" id="inbox"></div>
+      <div class="ebtn">
+        <button class="btn p" id="bCycle" type="button"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4L13 8z"/></svg>Lancer le cycle EDI</button>
+        <button class="btn s" id="bTransfer" type="button">Étape 1 · Transmettre outbox → inbox</button>
+        <button class="btn s" id="bProcess" type="button">Étape 2 · Traiter l’inbox</button>
+      </div>
+      <h3>Journal d’activité</h3>
+      <ul class="log" id="log"></ul>
     </div>
-    <h3>Journal</h3>
-    <ul class="log" id="log"></ul>
   </section>
 
-  <section class="col b" aria-labelledby="hB">
-    <p class="who">ERP B · fournisseur · logique SAP SD</p>
-    <h2 id="hB">INDUSPARTS Distribution</h2>
-    <div id="missing"></div>
-    <h3>Stock et réapprovisionnement (ATP simplifié)</h3>
-    <table class="tb" id="stock"></table>
-    <h3>Correspondances d’articles (≈ KNMT / VD51)</h3>
-    <table class="tb" id="mapping"></table>
-    <h3>Commandes client (≈ VA03)</h3>
-    <div id="orders"></div>
+  <section class="card col b zone" id="zB" aria-labelledby="hB">
+    <div class="hd"><div class="ic" aria-hidden="true">B</div><div><p class="eyebrow">ERP fournisseur · logique SAP SD</p><h2 id="hB">INDUSPARTS Distribution</h2></div></div>
+    <div class="bdy">
+      <div id="missing"></div>
+      <h3>Stock disponible <em>ATP simplifié</em></h3>
+      <table class="tb" id="stock"></table>
+      <h3>Correspondances d’articles <em>≈ KNMT / VD51</em></h3>
+      <table class="tb" id="mapping"></table>
+      <h3>Commandes client <em>≈ VA03</em></h3>
+      <div id="orders"></div>
+    </div>
   </section>
 </main>
 
 <style>
-.mon{max-width:1400px;margin:16px auto 0;padding:0 20px}
-.mon .card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px}
-.mon h2{font-size:18px;font-weight:800}
-.mon p.sub{margin:4px 0 12px;color:var(--soft);font-size:13px}
+.mon{margin-top:16px;padding:0;overflow:hidden}
+.mon .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.mon h2{font-size:16px;font-weight:600}
+.mon .head p{color:var(--soft);font-size:13px;margin-top:2px}
+.chips{display:flex;gap:2px;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:2px}
+.chips button{border:0;background:transparent;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--ink2);cursor:pointer;min-height:30px}
+.chips button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:center}
+.legend::before{content:'Statuts';font-size:12px;color:var(--soft);margin-right:4px}
 .scroll{overflow-x:auto}
-.mt{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
-.mt th{text-align:left;color:var(--soft);font-weight:700;border-bottom:2px solid var(--line);padding:8px 6px}
-.mt td{border-bottom:1px solid var(--line);padding:8px 6px}
-.mt tbody tr{cursor:pointer}
-.mt tbody tr:hover,.mt tbody tr.sel{background:light-dark(#eef3fb,#1d2a38)}
-.mt .sys{font-size:11px;font-weight:700}
-.det{margin-top:14px;border:1.5px solid var(--a);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
-.det h3{font-size:14px;margin:0 0 8px}
-.det ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}
-.det .er{font-size:12.5px;border-left:3px solid var(--err);padding:4px 8px;margin-bottom:6px;background:var(--bg);border-radius:0 8px 8px 0}
-.det .er.w{border-color:var(--warn)}.det .er.r{border-color:var(--grey);opacity:.75}
-.det pre{background:#0f1720;color:#d9e2ec;border-radius:10px;padding:12px;font-size:11.5px;max-height:360px;overflow:auto;margin:0}
-.det .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-@media(max-width:900px){.det{grid-template-columns:minmax(0,1fr)}}
-footer{max-width:1400px;margin:0 auto;padding:24px 20px 40px;color:var(--soft);font-size:13px}
-footer a{color:var(--a)}
+.mt{width:100%;border-collapse:collapse;font-size:13px;min-width:800px}
+.mt th{text-align:left;color:var(--soft);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);padding:10px 12px;background:var(--sunk)}
+.mt td{border-bottom:1px solid var(--line);padding:10px 12px;color:var(--ink2)}
+.mt td b{color:var(--ink);font-weight:600}
+.mt tbody tr[data-doc]{cursor:pointer;transition:background .1s}
+.mt tbody tr[data-doc]:hover{background:var(--hover)}
+.mt tbody tr.sel{background:color-mix(in srgb,var(--a) 7%,var(--card))}
+.mt tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--a)}
+.mt .sys{font:600 11.5px var(--mono)}
+.mt .mono{font-size:12.5px}
+.mt td.empty{text-align:center;padding:28px}
+#detail:empty{display:none}
+.det{margin:16px 18px 18px;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);overflow:hidden}
+.det>div{padding:16px}
+.det>div:first-child{border-right:1px solid var(--line)}
+.det h3{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink)}
+.det h3.sm{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em;margin-top:18px}
+.det ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px;color:var(--ink2)}
+.det li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.det .er{font-size:13px;border:1px solid color-mix(in srgb,var(--err) 25%,transparent);border-left:3px solid var(--err);padding:8px 10px;margin-bottom:6px;background:color-mix(in srgb,var(--err) 5%,var(--card));border-radius:6px;color:var(--ink2)}
+.det .er b{color:var(--err);font-family:var(--mono);font-size:12px}
+.det .er.w{border-color:color-mix(in srgb,var(--warn) 25%,transparent);border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 5%,var(--card))}.det .er.w b{color:var(--warn)}
+.det .er.r{opacity:.6}
+.det .er code{font-size:12px}
+.det .xmlbox{background:#0b1220;padding:0}
+.det .xmlbox h3{color:#cbd5e1;padding:12px 16px;margin:0;border-bottom:1px solid #1e293b;font-weight:500;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.det pre{color:#cbd5e1;padding:14px 16px;font:12px/1.6 var(--mono);max-height:420px;overflow:auto;margin:0}
+.xp{color:#64748b}.xt{color:#7dd3fc}.xa{color:#c4b5fd}
+.det .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:900px){.det{grid-template-columns:minmax(0,1fr)}.det>div:first-child{border-right:0;border-bottom:1px solid var(--line)}}
+footer{padding:32px 24px 48px;color:var(--soft);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:40px}
+footer a{color:var(--ink);font-weight:500;text-underline-offset:3px}
 </style>
-<section class="mon" aria-labelledby="hM">
-  <div class="card">
-    <h2 id="hM">Moniteur des messages (inspiré de WE02)</h2>
-    <p class="sub">Cliquez sur un message pour voir son historique de statuts, ses erreurs et son contenu XML.</p>
-    <div class="scroll"><table class="mt"><thead><tr><th>Système</th><th>DOCNUM</th><th>Sens</th><th>Type</th><th>Émetteur → destinataire</th><th>Référence</th><th>Statut</th><th>Retraitements</th></tr></thead><tbody id="mon"></tbody></table></div>
-    <div id="detail"></div>
+<section class="wrap"><div class="card mon zone" id="zM" aria-labelledby="hM">
+  <div class="head">
+    <div><h2 id="hM">Moniteur des messages <span class="badge" style="color:var(--soft);border-color:var(--line);margin-left:6px">≈ WE02</span></h2><p>Cliquez sur une ligne pour afficher l’historique des statuts, les erreurs et le contenu XML.</p></div>
+    <div class="chips" id="chips" role="group" aria-label="Filtrer les messages">
+      <button type="button" data-f="all" aria-pressed="true">Tous</button>
+      <button type="button" data-f="err" aria-pressed="false">Erreurs</button>
+      <button type="button" data-f="warn" aria-pressed="false">Avertissements</button>
+      <button type="button" data-f="dup" aria-pressed="false">Doublons</button>
+    </div>
   </div>
-</section>
-<footer>
-  Simulation pédagogique : aucun système SAP réel n’est utilisé. Les messages reprennent la structure du type de base ORDERS05.
-  Version web (JavaScript) des règles du projet Python, testé par 14 tests automatisés :
-  <a href="https://github.com/Rihem10/industrial-erp-edi-integration">code et documentation sur GitHub</a>.
+  <div class="legend" id="legend"></div>
+  <div class="scroll"><table class="mt"><thead><tr><th>Système</th><th>DOCNUM</th><th>Sens</th><th>Type</th><th>Émetteur → destinataire</th><th>Réf. BC</th><th>Statut</th><th>Retraité</th></tr></thead><tbody id="mon"></tbody></table></div>
+  <div id="detail"></div>
+</div></section>
+<footer class="wrap">
+  <span>Simulation pédagogique : aucun système SAP réel n’est utilisé. Messages structurés sur le type de base ORDERS05.</span>
+  <span>Règles issues du projet Python (14 tests automatiques) · <a href="https://github.com/Rihem10/industrial-erp-edi-integration">Code et documentation sur GitHub</a></span>
 </footer>
 
+<style>
+.coach{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgb(15 23 42/.10);transform:translateY(110%);transition:transform .3s}
+.coach.open{transform:none}
+.coach .wrap{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:24px;align-items:center;padding-top:14px;padding-bottom:14px}
+.coach .count{display:grid;gap:8px}
+.coach .count b{font-size:12px;font-weight:500;color:var(--soft)}
+.dots{display:flex;gap:4px}.dots i{flex:1;max-width:28px;height:3px;border-radius:2px;background:var(--line2)}.dots i.d{background:var(--edi)}.dots i.c{background:var(--ink)}
+.coach h3{font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.coach h3 code{font-size:11.5px;font-weight:500;color:var(--soft);background:var(--sunk);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
+.coach p{font-size:14px;color:var(--ink2);margin-top:3px;max-width:92ch}
+.coach p.res{color:var(--ink)}
+.coach p.res::before{content:'';display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.coach .acts{display:flex;gap:8px}
+@media(max-width:760px){.coach .wrap{grid-template-columns:minmax(0,1fr);gap:10px}.coach .acts{justify-content:flex-end}}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-160%);background:#0f172a;color:#e6ebf1;border:1px solid #334155;padding:10px 16px;border-radius:8px;font-size:13.5px;z-index:60;transition:transform .25s;box-shadow:var(--shadow2);max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<aside class="coach" id="coach" aria-live="polite" aria-label="Démo guidée">
+  <div class="wrap">
+    <div class="count"><b id="cCount"></b><div class="dots" id="cDots"></div></div>
+    <div><h3 id="cTitle"></h3><p id="cText"></p></div>
+    <div class="acts"><button class="btn s ghost" id="cQuit" type="button">Quitter</button><button class="btn p" id="cNext" type="button"></button></div>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
 <script>
 // ENGINE START
 const Engine = (() => {
@@ -546,6 +712,7 @@ const Engine = (() => {
   return { reset, createPO, sendPO, transfer, processInbox, cycle, reprocess, createMapping, resend, scenarios, kpis, addDays, today, STATUS, get state() { return S; } };
 })();
 // ENGINE END
+if (typeof module !== 'undefined') module.exports = Engine;
 </script>
 <script>
 {
@@ -553,20 +720,51 @@ const Engine = (() => {
   const $ = id => document.getElementById(id);
   const h = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const LBL = { CONFIRMED: 'Confirmé', PARTIALLY_CONFIRMED: 'Partiel', REJECTED: 'Rejeté', SENT: 'Envoyé', CREATED: 'Créé', OPEN: 'Ouvert' };
+  const SHORT = { '30': 'Prêt', '03': 'Transmis', '64': 'Reçu', '53': 'Traité', '51': 'Erreur', '56': 'Partenaire inconnu', '68': 'Doublon' };
   const ds = s => `<span class="ds ${h(s)}">${h(LBL[s] || s)}</span>`;
-  const bd = s => `<span class="bd s${h(s)}" title="${h(E.STATUS[s])}">${h(s)}</span>`;
+  const bd = s => `<span class="bd s${h(s)}" title="${h(E.STATUS[s])}"><i>${h(s)}</i>${h(SHORT[s] || '')}</span>`;
+  const hx = x => h(x).replace(/&lt;(\/?)([\w:.-]+)(.*?)(\/?)&gt;/g, (m, a, n, at, e) => `<span class="xp">&lt;${a}</span><span class="xt">${n}</span><span class="xa">${at}</span><span class="xp">${e}&gt;</span>`);
   const SUGGEST = { 'MEC-FLT-H10': 'IND-FLT-H10' };
   let pending = [];
   let selected = null;           // {sys, docnum}
+  let filter = 'all';
 
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // ---------- flow diagram ----------
+  $('flowSlot').innerHTML = `<div class="card flow" aria-label="Schéma du flux">
+    <div class="row">
+      <div class="node na" id="nA"><span class="eyebrow">ERP A · client</span><b>MECATECH</b><small id="nAs"></small></div>
+      <svg class="arr" viewBox="0 0 56 44" aria-hidden="true"><text x="28" y="9" text-anchor="middle">ORDERS</text><path d="M6 14h42" stroke="var(--a)" stroke-width="1.5"/><path d="M44 10.5l4.5 3.5-4.5 3.5" fill="none" stroke="var(--a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 30H8" stroke="var(--b)" stroke-width="1.5"/><path d="M12 26.5L7.5 30l4.5 3.5" fill="none" stroke="var(--b)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><text x="28" y="42" text-anchor="middle">ORDRSP</text></svg>
+      <div class="node ne" id="nE"><span class="eyebrow">Couche EDI</span><b>Ports</b><small id="nEs"></small></div>
+      <svg class="arr" viewBox="0 0 56 44" aria-hidden="true"><text x="28" y="9" text-anchor="middle">ORDERS</text><path d="M6 14h42" stroke="var(--a)" stroke-width="1.5"/><path d="M44 10.5l4.5 3.5-4.5 3.5" fill="none" stroke="var(--a)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 30H8" stroke="var(--b)" stroke-width="1.5"/><path d="M12 26.5L7.5 30l4.5 3.5" fill="none" stroke="var(--b)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><text x="28" y="42" text-anchor="middle">ORDRSP</text></svg>
+      <div class="node nb" id="nB"><span class="eyebrow">ERP B · fournisseur</span><b>INDUSPARTS</b><small id="nBs"></small></div>
+    </div>
+    <p class="cap"><span><i style="--c:var(--a)"></i>ORDERS · commande</span><span><i style="--c:var(--b)"></i>ORDRSP · confirmation</span><span>Aucune base de données partagée</span></p>
+  </div>`;
+
+  function renderFlow() {
+    const S = E.state;
+    $('nAs').textContent = `${S.customer.pos.length} bon(s) de commande`;
+    $('nEs').textContent = `outbox ${S.outbox.length} · inbox ${S.inbox.length}`;
+    $('nBs').textContent = `${S.supplier.orders.length} commande(s) client`;
+  }
+  const flash = () => { const n = $('nE'); n.classList.remove('flash'); void n.offsetWidth; n.classList.add('flash'); };
+
+  // ---------- renders ----------
   function fillMaterials() {
     $('fMat').innerHTML = E.state.customer.materials.map(m => `<option value="${h(m.code)}">${h(m.code)} · ${h(m.desc)} (${h(m.unit)})</option>`).join('');
   }
 
   function renderKpis() {
     const k = E.kpis();
-    const cards = [['Messages', k.total, ''], ['Traités / envoyés', k.ok, 'k2'], ['Erreurs ouvertes (51/56)', k.errors, 'k3'], ['Doublons (68)', k.dup, 'k4'], ['Avec avertissements', k.warn, 'k5'], ['Retraités', k.retried, 'k6']];
-    $('kpis').innerHTML = cards.map(([l, v, c]) => `<div class="${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+    const cards = [['Messages', k.total, ''], ['Traités / transmis', k.ok, 'k2'], ['Erreurs ouvertes', k.errors, 'k3'], ['Doublons', k.dup, 'k4'], ['Avec avertissement', k.warn, 'k5'], ['Retraités', k.retried, 'k6']];
+    $('kpis').innerHTML = cards.map(([l, v, c]) => `<div class="card kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
   }
 
   function renderPending() {
@@ -578,8 +776,8 @@ const Engine = (() => {
     const pos = [...E.state.customer.pos].reverse();
     $('pos').innerHTML = pos.length ? pos.map(po => `
       <div class="po">
-        <div class="top"><span class="num">${h(po.number)}</span>${ds(po.status)}</div>
-        <table>${po.items.map(i => `<tr><td>${i.item}</td><td><b>${h(i.material)}</b><br><span class="conf">${i.qty} ${h(i.unit)} · demandé le ${h(i.date)}</span>${i.confirmations.length ? `<br><span class="conf">Confirmé : ${i.confirmations.map(c => c.qty > 0 ? `${c.qty} le ${h(c.date)}` : '0').join(' + ')}</span>` : ''}</td><td>${ds(i.status)}</td></tr>`).join('')}</table>
+        <div class="top"><span class="num">BC ${h(po.number)}</span>${ds(po.status)}</div>
+        <table>${po.items.map(i => `<tr><td>${i.item}</td><td><b>${h(i.material)}</b><br><span class="conf">${i.qty} ${h(i.unit)} · demandé le ${h(i.date)}</span>${i.confirmations.length ? `<br><span class="conf">Confirmé : ${i.confirmations.map(c => c.qty > 0 ? `<b>${c.qty}</b> le ${h(c.date)}` : '0').join(' + ')}</span>` : ''}</td><td>${ds(i.status)}</td></tr>`).join('')}</table>
         ${po.status === 'CREATED' ? `<div class="send"><select data-inj="${h(po.number)}" aria-label="Erreur à injecter"><option value="">Envoi normal</option><option value="qty0">Injecter : quantité 0</option><option value="nodate">Injecter : date absente</option><option value="sender">Injecter : émetteur inconnu</option></select><button class="btn s p" type="button" data-send="${h(po.number)}">Envoyer l’ORDERS</button></div>` : ''}
       </div>`).join('') : '<p class="empty">Aucun bon de commande pour l’instant.</p>';
   }
@@ -588,18 +786,18 @@ const Engine = (() => {
     const files = arr => arr.length ? arr.map(f => `<span class="file">${h(f.file)}</span>`).join('') : '<span class="empty">vide</span>';
     $('outbox').innerHTML = files(E.state.outbox);
     $('inbox').innerHTML = files(E.state.inbox);
-    $('log').innerHTML = E.state.log.map(l => `<li class="${h(l.level)}"><small>${h(l.t)} · ${h(l.who)}</small>${h(l.text)}</li>`).join('') || '<li class="empty">Aucune activité.</li>';
+    $('log').innerHTML = E.state.log.map(l => `<li class="${h(l.level)}"><small>${h(l.t.slice(11))} · ${h(l.who)}</small>${h(l.text)}</li>`).join('') || '<li class="empty" style="padding:0">Aucune activité pour l’instant.</li>';
   }
 
   function renderSupplier() {
     const B = E.state.supplier;
     const missing = E.state.customer.materials.filter(m => !B.mapping.some(x => x.cm === m.code));
-    $('missing').innerHTML = missing.map(m => `<div class="missing"><span>Article client <b>${h(m.code)}</b> sans correspondance${SUGGEST[m.code] ? ` (article fournisseur : ${h(SUGGEST[m.code])})` : ''}</span>${SUGGEST[m.code] ? `<button class="btn s" type="button" data-map="${h(m.code)}">Créer la correspondance</button>` : ''}</div>`).join('');
-    $('stock').innerHTML = `<thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Réservé</th><th class="n">Réappro.</th></tr></thead><tbody>${B.materials.map(m => `<tr><td>${h(m.code)}</td><td class="n">${m.stock}</td><td class="n">${m.reserved}</td><td class="n">${m.restock ? m.restock + ' j' : '—'}</td></tr>`).join('')}</tbody>`;
-    $('mapping').innerHTML = `<thead><tr><th>Article client</th><th>Article fournisseur</th><th class="n">Facteur</th></tr></thead><tbody>${B.mapping.map(m => `<tr><td>${h(m.cm)}</td><td>${h(m.sm)}</td><td class="n">${m.factor === 1 ? '1' : `1 ${h(m.unit)} = ${m.factor} PC`}</td></tr>`).join('')}</tbody>`;
+    $('missing').innerHTML = missing.map(m => `<div class="missing"><span>Article client <b>${h(m.code)}</b> sans correspondance${SUGGEST[m.code] ? ` → article fournisseur ${h(SUGGEST[m.code])}` : ''}</span>${SUGGEST[m.code] ? `<button class="btn s" type="button" data-map="${h(m.code)}">Créer la correspondance</button>` : ''}</div>`).join('');
+    $('stock').innerHTML = `<thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Réservé</th><th class="n">Réappro.</th></tr></thead><tbody>${B.materials.map(m => { const free = m.stock - m.reserved; return `<tr class="${free <= 0 ? 'zero' : free < 10 ? 'low' : ''}"><td>${h(m.code)}</td><td class="n">${m.stock}</td><td class="n">${m.reserved}</td><td class="n">${m.restock ? m.restock + ' j' : '—'}</td></tr>`; }).join('')}</tbody>`;
+    $('mapping').innerHTML = `<thead><tr><th>Article client</th><th>Article fournisseur</th><th class="n">Conversion</th></tr></thead><tbody>${B.mapping.map(m => `<tr><td>${h(m.cm)}</td><td>${h(m.sm)}</td><td class="n">${m.factor === 1 ? '1:1' : `1 ${h(m.unit)} = ${m.factor} PC`}</td></tr>`).join('')}</tbody>`;
     const orders = [...B.orders].reverse();
     $('orders').innerHTML = orders.length ? orders.map(o => `
-      <div class="po"><div class="top"><span class="num">${h(o.number)}</span><span class="conf">BC client ${h(o.po)}</span>${ds(o.status)}</div>
+      <div class="po"><div class="top"><span class="num">CDE ${h(o.number)}</span><span class="conf">BC client ${h(o.po)}</span>${ds(o.status)}</div>
       <table>${o.items.map(i => `<tr><td>${i.item}</td><td><b>${h(i.material)}</b><br><span class="conf">commandé ${i.ordered} ${h(i.unit)} · confirmé ${i.confirmed ? `${i.confirmed} le ${h(i.confDate)}` : '0'}${i.back ? ` + ${i.back} le ${h(i.backDate)} (reliquat)` : ''}</span></td><td>${ds(i.status)}</td></tr>`).join('')}</table></div>`).join('') : '<p class="empty">Aucune commande client pour l’instant.</p>';
   }
 
@@ -607,16 +805,19 @@ const Engine = (() => {
     return [...E.state.customer.messages.map(m => ['customer', m]), ...E.state.supplier.messages.map(m => ['supplier', m])]
       .sort((a, b) => a[1].docnum.localeCompare(b[1].docnum));
   }
+  const keep = m => filter === 'all' || (filter === 'err' && ['51', '56'].includes(m.status)) || (filter === 'dup' && m.status === '68') || (filter === 'warn' && m.errors.some(e => e.code.startsWith('WRN')));
+
+  $('legend').innerHTML = Object.keys(SHORT).map(bd).join('');
 
   function renderMonitor() {
-    const rows = allMessages();
+    const all = allMessages(), rows = all.filter(([, m]) => keep(m));
     $('mon').innerHTML = rows.length ? rows.map(([sys, m]) => `
       <tr data-sys="${sys}" data-doc="${h(m.docnum)}" class="${selected && selected.docnum === m.docnum ? 'sel' : ''}" tabindex="0">
         <td class="sys" style="color:var(--${sys === 'customer' ? 'a' : 'b'})">${sys === 'customer' ? 'ERP A' : 'ERP B'}</td>
-        <td class="mono">${h(m.docnum)}</td><td>${m.dir === 'OUT' ? '⬆ sortant' : '⬇ entrant'}</td><td><b>${h(m.type)}</b></td>
+        <td class="mono">${h(m.docnum)}</td><td>${m.dir === 'OUT' ? '↑ sortant' : '↓ entrant'}</td><td><b>${h(m.type)}</b></td>
         <td>${h(m.sender)} → ${h(m.receiver)}</td><td class="mono">${h(m.ref)}</td>
-        <td>${bd(m.status)}${m.errors.some(e => e.code.startsWith('WRN')) ? ' ⚠' : ''}</td><td>${m.retry || ''}</td></tr>`).join('')
-      : '<tr><td colspan="8" class="empty">Aucun message. Créez et envoyez un bon de commande, ou chargez les scénarios.</td></tr>';
+        <td>${bd(m.status)}${m.errors.some(e => e.code.startsWith('WRN')) ? ' <span title="Avertissement" style="color:var(--warn)">⚠</span>' : ''}</td><td>${m.retry ? m.retry + '×' : ''}</td></tr>`).join('')
+      : `<tr><td colspan="8" class="empty">${all.length ? 'Aucun message pour ce filtre.' : 'Aucun message. Lancez une démo ou créez un bon de commande.'}</td></tr>`;
     renderDetail();
   }
 
@@ -625,29 +826,157 @@ const Engine = (() => {
     if (!m) { $('detail').innerHTML = ''; return; }
     const canRetry = m.dir === 'IN' && ['51', '56'].includes(m.status);
     const canResend = selected.sys === 'customer' && m.type === 'ORDERS';
-    $('detail').innerHTML = `<div class="det">
+    $('detail').innerHTML = `<div class="det" id="det">
       <div>
-        <h3>${h(m.type)} ${h(m.docnum)} · ${selected.sys === 'customer' ? 'ERP A' : 'ERP B'}</h3>
-        <ul>${m.history.map(s => `<li>${bd(s.status)} <span class="conf">${h(s.t)}</span> ${h(s.text)}</li>`).join('')}</ul>
-        ${m.errors.length ? `<h3 style="margin-top:14px">Erreurs et avertissements</h3>${m.errors.map(e => `<div class="er ${e.code.startsWith('WRN') ? 'w' : ''} ${e.resolved ? 'r' : ''}"><b class="mono">${h(e.code)}</b> · ${h(e.seg)}${e.field ? '-' + h(e.field) : ''}${e.value ? ` = <code>${h(e.value)}</code>` : ''}${e.resolved ? ' · résolue' : ''}<br>${h(e.text)}</div>`).join('')}` : ''}
+        <h3>${h(m.type)} <span class="mono" style="font-weight:500;color:var(--soft)">${h(m.docnum)}</span> · ${selected.sys === 'customer' ? 'ERP A' : 'ERP B'}</h3><h3 class="sm" style="margin-top:0">Historique des statuts</h3>
+        <ul>${m.history.map(s => `<li>${bd(s.status)} <span class="conf">${h(s.t.slice(11))}</span> ${h(s.text)}</li>`).join('')}</ul>
+        ${m.errors.length ? `<h3 class="sm">Erreurs et avertissements</h3>${m.errors.map(e => `<div class="er ${e.code.startsWith('WRN') ? 'w' : ''} ${e.resolved ? 'r' : ''}"><b class="mono">${h(e.code)}</b> · ${h(e.seg)}${e.field ? '-' + h(e.field) : ''}${e.value ? ` = <code>${h(e.value)}</code>` : ''}${e.resolved ? ' · résolue' : ''}<br>${h(e.text)}</div>`).join('')}` : ''}
         <div class="acts">
           ${canRetry ? `<button class="btn s p" type="button" id="bRetry">Retraiter ce message (≈ BD87)</button>` : ''}
           ${canResend ? `<button class="btn s" type="button" id="bResend">Simuler un renvoi (doublon)</button>` : ''}
         </div>
         <p class="msg err" id="msgD" aria-live="polite"></p>
       </div>
-      <div><h3>Contenu XML (inspiré d’ORDERS05)</h3><pre>${h(m.xml)}</pre></div>
+      <div class="xmlbox"><h3>Contenu XML · type de base ORDERS05</h3><pre>${hx(m.xml)}</pre></div>
     </div>`;
     if (canRetry) $('bRetry').addEventListener('click', () => {
-      try { E.reprocess(selected.sys, m.docnum); renderAll(); }
+      try { const r = E.reprocess(selected.sys, m.docnum); renderAll(); toast(`Message retraité : statut ${r.status} (${SHORT[r.status] || ''})`); }
       catch (err) { $('msgD').textContent = err.message; }
     });
-    if (canResend) $('bResend').addEventListener('click', () => { E.resend(m.docnum); renderAll(); });
+    if (canResend) $('bResend').addEventListener('click', () => { E.resend(m.docnum); renderAll(); toast('Le même ORDERS a été renvoyé : lancez le cycle EDI.'); });
   }
 
-  function renderAll() { renderKpis(); renderPOs(); renderEdi(); renderSupplier(); renderMonitor(); }
+  function renderAll() { renderFlow(); renderKpis(); renderPOs(); renderEdi(); renderSupplier(); renderMonitor(); }
 
-  // ----- events -----
+  // ---------- guided demos ----------
+  const d14 = () => E.addDays(14);
+  const lastPO = () => E.state.customer.pos.at(-1);
+  const supMsg = pred => E.state.supplier.messages.find(pred);
+  const select = (sys, m) => { if (m) { selected = { sys, docnum: m.docnum }; filter = 'all'; syncChips(); } };
+
+  const DEMOS = [
+    { cls: 'd1', title: 'Flux normal', time: '1 min', text: 'Une commande part, est créée chez le fournisseur et revient confirmée.', tag: 'ORDERS → 53 → ORDRSP',
+      end: 'Aucune ressaisie : le fournisseur a traduit le code article du client, réservé son stock et confirmé. Chaque étape a laissé un statut traçable.',
+      steps: [
+        { t: 'Créer le bon de commande', sap: 'ME21N', txt: 'MECATECH commande 100 roulements à son fournisseur INDUSPARTS.', at: 'zA', node: 'nA',
+          act: () => { E.createPO([{ material: 'MEC-RLT-6205', qty: 100, date: d14() }]); }, res: () => `Le bon ${lastPO().number} est créé avec le statut « Créé ».`, see: 'pos' },
+        { t: 'Envoyer l’ORDERS', sap: 'Sortie NEU', txt: 'L’envoi du bon génère un message ORDERS (statut 30, puis 03 une fois déposé dans le port).', at: 'pos', node: 'nA',
+          act: () => { E.sendPO(lastPO().number); }, res: () => 'Le fichier ORDERS attend dans l’outbox de la couche EDI.', see: 'outbox' },
+        { t: 'Transmettre au fournisseur', sap: 'Port / middleware', txt: 'La couche EDI déplace le fichier de l’outbox du client vers l’inbox du fournisseur.', at: 'zE', node: 'nE',
+          act: () => { E.transfer(); flash(); }, res: () => 'Le message est arrivé dans l’inbox du fournisseur (statut 64).', see: 'inbox' },
+        { t: 'Traitement chez le fournisseur', sap: 'ORDE → VA01', txt: 'INDUSPARTS contrôle le message, traduit l’article client (KNMT), vérifie le stock et crée la commande client.', at: 'zB', node: 'nB',
+          act: () => { E.processInbox(); }, res: () => `Statut 53 : commande client ${E.state.supplier.orders.at(-1).number} créée, stock réservé, et un ORDRSP part vers le client.`, see: 'orders' },
+        { t: 'Retour de la confirmation', sap: 'ORDR → EKES', txt: 'L’ORDRSP traverse la couche EDI et met à jour le bon de commande du client.', at: 'zE', node: 'nE',
+          act: () => { E.transfer(); flash(); E.processInbox(); }, res: () => `Le bon ${lastPO().number} est « Confirmé » : 100 pièces à la date demandée.`, see: 'pos' },
+        { t: 'Contrôler dans le moniteur', sap: 'WE02', txt: 'Le support EDI suit chaque message : historique des statuts et contenu XML.', at: 'zM', node: null,
+          act: () => { select('supplier', supMsg(m => m.type === 'ORDERS')); }, res: () => 'Voici l’ORDERS reçu par le fournisseur : ses statuts 64 → 53 et ses segments ORDERS05.', see: 'det' }
+      ] },
+    { cls: 'd2', title: 'Erreur et retraitement', time: '2 min', text: 'Le message bloque en 51, on analyse, on corrige la donnée de base, on retraite.', tag: '51 → VD51 → BD87 → 53',
+      end: 'C’est le quotidien du support EDI : détecter l’erreur, en trouver la cause, corriger la donnée de base, retraiter le même message sans rien ressaisir.',
+      steps: [
+        { t: 'Commander un article non référencé', sap: 'ME21N', txt: 'MECATECH commande 10 filtres hydrauliques. Le fournisseur ne connaît pas encore ce code article client.', at: 'zA', node: 'nA',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-FLT-H10', qty: 10, date: d14() }]).number); }, res: () => `Le bon ${lastPO().number} est créé et l’ORDERS est parti.`, see: 'outbox' },
+        { t: 'Lancer le cycle EDI', sap: 'Traitement entrant', txt: 'La couche EDI transmet le message et le fournisseur essaie de le traiter.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => 'Statut 51 : aucune commande client n’est créée. La commande est bloquée en entier (règle tout ou rien).', see: 'zB' },
+        { t: 'Analyser l’erreur', sap: 'WE02', txt: 'Le support ouvre le message en erreur dans le moniteur.', at: 'zM', node: null,
+          act: () => { select('supplier', supMsg(m => m.status === '51')); }, res: () => 'ERR-MAT-001 : le segment, le champ et la valeur en cause sont indiqués. Il manque la correspondance d’article.', see: 'det' },
+        { t: 'Corriger la donnée de base', sap: 'VD51 (KNMT)', txt: 'On crée la correspondance entre le code du client et celui du fournisseur.', at: 'missing', node: 'nB',
+          act: () => { E.createMapping('MEC-FLT-H10', 'IND-FLT-H10'); }, res: () => 'MEC-FLT-H10 correspond maintenant à IND-FLT-H10.', see: 'mapping' },
+        { t: 'Retraiter le même message', sap: 'BD87', txt: 'On relance le message bloqué, sans demander au client de le renvoyer.', at: 'zM', node: null,
+          act: () => { const m = supMsg(x => x.status === '51'); E.reprocess('supplier', m.docnum); select('supplier', m); }, res: () => 'Statut 53 : la commande client est créée et l’ORDRSP est prêt à partir.', see: 'det' },
+        { t: 'Recevoir la confirmation', sap: 'ORDR → EKES', txt: 'L’ORDRSP repart vers le client.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => `Le bon ${lastPO().number} est « Confirmé ».`, see: 'pos' }
+      ] },
+    { cls: 'd3', title: 'Stock insuffisant', time: '1 min', text: 'Le fournisseur confirme une partie tout de suite et le reste plus tard.', tag: 'ATP · 2 échéances',
+      end: 'Le système ne décide pas à la place de l’acheteur : il confirme ce qui est possible, propose une date pour le reste, et l’acheteur choisit.',
+      steps: [
+        { t: 'Commander 8 moteurs', sap: 'ME21N', txt: 'INDUSPARTS n’a que 5 moteurs en stock ; le réapprovisionnement prend 21 jours.', at: 'stock', node: 'nB',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-MOT-075', qty: 8, date: d14() }]).number); }, res: () => `Le bon ${lastPO().number} est envoyé.`, see: 'zA' },
+        { t: 'Contrôle de disponibilité', sap: 'ATP', txt: 'Le fournisseur traite la commande et vérifie son stock.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => '5 moteurs confirmés à la date demandée, 3 en reliquat à la date de réapprovisionnement.', see: 'orders' },
+        { t: 'Le résultat côté client', sap: 'EKES · E1EDP20', txt: 'L’ORDRSP contient deux échéances pour le même poste.', at: 'zM', node: null,
+          act: () => { select('customer', E.state.customer.messages.find(m => m.type === 'ORDRSP')); }, res: () => 'Deux segments E1EDP20 dans le XML : 5 + 3. Côté client, le bon affiche les deux dates.', see: 'det' }
+      ] },
+    { cls: 'd4', title: 'Message en double', time: '1 min', text: 'Le partenaire renvoie le même message : il est détecté et ignoré.', tag: 'statut 68',
+      end: 'Sans ce contrôle, le fournisseur livrerait deux fois. Le doublon est reconnu par l’émetteur et le numéro de message externe.',
+      steps: [
+        { t: 'Une commande normale', sap: 'ME21N', txt: 'MECATECH commande 10 roulements et le flux complet s’exécute.', at: 'zA', node: 'nA',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-RLT-6205', qty: 10, date: d14() }]).number); E.cycle(); flash(); }, res: () => `Le bon ${lastPO().number} est confirmé ; une seule commande client existe.`, see: 'orders' },
+        { t: 'Le même ORDERS arrive une 2ᵉ fois', sap: 'Contrôle doublon', txt: 'Le partenaire renvoie exactement le même message (même émetteur, même numéro externe).', at: 'zE', node: 'nE',
+          act: () => { E.resend(E.state.customer.messages.find(m => m.type === 'ORDERS').docnum); E.cycle(); flash(); select('supplier', supMsg(m => m.status === '68')); }, res: () => 'Statut 68 : le message est ignoré. Toujours une seule commande client.', see: 'det' }
+      ] }
+  ];
+
+  $('demos').innerHTML = DEMOS.map((d, i) => `<button type="button" class="card demo ${d.cls}" data-demo="${i}">
+    <span class="n"><b>0${i + 1}</b><small>${d.time}</small></span><h3>${h(d.title)}</h3><p>${h(d.text)}</p><span class="tag">${h(d.tag)}</span><svg class="go" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('');
+
+  const G = { d: null, i: 0, done: false };
+  function clearFocus() { document.querySelectorAll('.focus').forEach(el => el.classList.remove('focus', 'ping')); document.querySelectorAll('.node.on').forEach(n => n.classList.remove('on')); }
+  function focusOn(id, node) {
+    clearFocus();
+    const el = $(id); if (el) { el.classList.add('zone', 'focus'); void el.offsetWidth; el.classList.add('ping'); el.scrollIntoView({ behavior: 'smooth', block: el.offsetHeight > innerHeight * .6 ? 'start' : 'center' }); }
+    if (node) $(node).classList.add('on');
+  }
+  function setCoachPad() { document.body.style.setProperty('--coach-h', $('coach').classList.contains('open') ? $('coach').offsetHeight + 'px' : '0px'); }
+
+  function drawCoach() {
+    const d = DEMOS[G.d], n = d.steps.length, finished = G.i >= n;
+    $('cCount').textContent = finished ? `${d.title} · terminé` : `${d.title} · étape ${G.i + 1} / ${n}`;
+    $('cDots').innerHTML = d.steps.map((_, k) => `<i class="${k < G.i || (k === G.i && G.done) ? 'd' : k === G.i ? 'c' : ''}"></i>`).join('');
+    if (finished) {
+      $('cTitle').innerHTML = 'Démo terminée';
+      $('cText').className = ''; $('cText').textContent = d.end;
+      $('cNext').textContent = G.d < DEMOS.length - 1 ? `Démo suivante : ${DEMOS[G.d + 1].title} →` : 'Recommencer la démo 1';
+    } else {
+      const s = d.steps[G.i];
+      $('cTitle').innerHTML = `${h(s.t)} <code>≈ ${h(s.sap)}</code>`;
+      if (G.done) { $('cText').className = 'res'; $('cText').textContent = s.res(); $('cNext').textContent = G.i === n - 1 ? 'Terminer' : 'Étape suivante →'; }
+      else { $('cText').className = ''; $('cText').textContent = s.txt; $('cNext').textContent = 'Exécuter l’étape'; }
+    }
+    $('coach').classList.add('open'); setCoachPad();
+  }
+
+  function startDemo(i) {
+    E.reset(); pending = []; selected = null; filter = 'all'; syncChips(); renderPending(); $('msgA').textContent = ''; renderAll();
+    G.d = i; G.i = 0; G.done = false;
+    document.querySelectorAll('.demo').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.demo) === i)));
+    drawCoach(); const s = DEMOS[i].steps[0]; focusOn(s.at, s.node);
+  }
+
+  function quitDemo() {
+    G.d = null; clearFocus(); $('coach').classList.remove('open'); setCoachPad();
+    document.querySelectorAll('.demo').forEach(b => b.setAttribute('aria-current', 'false'));
+  }
+
+  $('cNext').addEventListener('click', () => {
+    const d = DEMOS[G.d];
+    if (G.i >= d.steps.length) { startDemo(G.d < DEMOS.length - 1 ? G.d + 1 : 0); return; }
+    const s = d.steps[G.i];
+    if (!G.done) {
+      try { s.act(); } catch (err) { $('cText').textContent = err.message; return; }
+      G.done = true; renderAll(); drawCoach(); focusOn(s.see, s.node);
+    } else {
+      G.i++; G.done = false; drawCoach();
+      if (G.i < d.steps.length) { const nx = d.steps[G.i]; focusOn(nx.at, nx.node); }
+      else { clearFocus(); scrollTo({ top: 0, behavior: 'smooth' }); }
+    }
+  });
+  $('cQuit').addEventListener('click', quitDemo);
+  $('demos').addEventListener('click', e => { const b = e.target.closest('[data-demo]'); if (b) startDemo(Number(b.dataset.demo)); });
+  addEventListener('resize', setCoachPad);
+
+  // ---------- mode ----------
+  function setMode(free) {
+    document.body.classList.toggle('free', free);
+    $('mGuide').setAttribute('aria-pressed', String(!free)); $('mFree').setAttribute('aria-pressed', String(free));
+    if (free) quitDemo();
+  }
+  $('mGuide').addEventListener('click', () => setMode(false));
+  $('mFree').addEventListener('click', () => setMode(true));
+
+  // ---------- free-mode events ----------
+  function syncChips() { document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter))); }
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; syncChips(); renderMonitor(); } });
   $('bAdd').addEventListener('click', () => {
     const qty = Number($('fQty').value), days = Number($('fDays').value);
     if (!(qty > 0)) { $('msgA').textContent = 'La quantité doit être supérieure à 0.'; $('msgA').className = 'msg err'; return; }
@@ -656,26 +985,25 @@ const Engine = (() => {
   });
   $('pending').addEventListener('click', e => { const i = e.target.dataset.rm; if (i !== undefined) { pending.splice(Number(i), 1); renderPending(); } });
   $('bCreate').addEventListener('click', () => {
-    try { const po = E.createPO(pending); pending = []; renderPending(); $('msgA').textContent = `Bon de commande ${po.number} créé. Envoyez-le ci-dessous.`; $('msgA').className = 'msg'; renderAll(); }
+    try { const po = E.createPO(pending); pending = []; renderPending(); $('msgA').textContent = `Bon ${po.number} créé. Choisissez le mode d’envoi ci-dessous.`; $('msgA').className = 'msg'; renderAll(); }
     catch (err) { $('msgA').textContent = err.message; $('msgA').className = 'msg err'; }
   });
   $('pos').addEventListener('click', e => {
     const n = e.target.dataset.send; if (!n) return;
     const inj = document.querySelector(`[data-inj="${CSS.escape(n)}"]`).value;
-    try { E.sendPO(n, inj); renderAll(); } catch (err) { $('msgA').textContent = err.message; $('msgA').className = 'msg err'; }
+    try { E.sendPO(n, inj); renderAll(); toast(`ORDERS du bon ${n} déposé dans l’outbox.`); } catch (err) { $('msgA').textContent = err.message; $('msgA').className = 'msg err'; }
   });
-  $('missing').addEventListener('click', e => { const c = e.target.dataset.map; if (c) { E.createMapping(c, SUGGEST[c]); renderAll(); } });
-  $('bCycle').addEventListener('click', () => { E.cycle(); renderAll(); });
-  $('bTransfer').addEventListener('click', () => { E.transfer(); renderAll(); });
+  $('missing').addEventListener('click', e => { const c = e.target.dataset.map; if (c) { E.createMapping(c, SUGGEST[c]); renderAll(); toast(`Correspondance ${c} → ${SUGGEST[c]} créée.`); } });
+  $('bCycle').addEventListener('click', () => { const before = E.kpis().total; E.cycle(); flash(); renderAll(); toast(E.kpis().total > before ? 'Cycle EDI exécuté : consultez le moniteur.' : 'Rien à transmettre pour l’instant.'); });
+  $('bTransfer').addEventListener('click', () => { E.transfer(); flash(); renderAll(); });
   $('bProcess').addEventListener('click', () => { E.processInbox(); renderAll(); });
-  const pick = tr => { selected = { sys: tr.dataset.sys, docnum: tr.dataset.doc }; renderMonitor(); $('detail').scrollIntoView({ block: 'nearest' }); };
+  const pick = tr => { selected = { sys: tr.dataset.sys, docnum: tr.dataset.doc }; renderMonitor(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   $('mon').addEventListener('click', e => { const tr = e.target.closest('tr[data-doc]'); if (tr) pick(tr); });
   $('mon').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-doc]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(tr); } });
-  $('bScen').addEventListener('click', () => { E.scenarios(); pending = []; selected = null; $('msgA').textContent = ''; renderPending(); renderAll(); });
-  $('bReset').addEventListener('click', () => { E.reset(); pending = []; selected = null; $('msgA').textContent = ''; renderPending(); renderAll(); });
+  $('bScen').addEventListener('click', () => { E.scenarios(); pending = []; selected = null; renderPending(); renderAll(); toast('8 scénarios chargés : filtrez le moniteur par erreurs, avertissements ou doublons.'); });
+  $('bReset').addEventListener('click', () => { quitDemo(); E.reset(); pending = []; selected = null; filter = 'all'; syncChips(); $('msgA').textContent = ''; renderPending(); renderAll(); scrollTo({ top: 0, behavior: 'smooth' }); });
 
   fillMaterials(); renderPending(); renderAll();
 }
 </script>
-</body>
-</html>
+</body></html>
