@@ -12,6 +12,7 @@
 ![Moniteur EDI](documentation/images/monitor.png)
 **▶ [Voir le moniteur EDI interactif en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** : cliquez sur « Details » sous un message pour voir son historique, ses erreurs et son contenu XML.
 
+
 ---
 
 ## 1. Le cas métier
