@@ -10,6 +10,7 @@
 > ⚠️ **Projet pédagogique.** Aucun système SAP n'est installé ni configuré. Les messages XML reproduisent la **structure et la logique** du type de base ORDERS05, sans être validés contre un schéma SAP officiel. La correspondance entre le simulateur et un vrai SAP est détaillée dans [`documentation/sap_vs_simulation.md`](documentation/sap_vs_simulation.md).
 
 ![Moniteur EDI](documentation/images/monitor.png)
+**▶ [Voir le moniteur EDI interactif en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** : cliquez sur « Details » sous un message pour voir son historique, ses erreurs et son contenu XML.
 
 ---
 
