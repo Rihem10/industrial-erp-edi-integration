@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>EDI Monitor - ORDERS / ORDRSP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --text:#1f2933; --muted:#7b8794; --line:#e4e7eb;
+          --ok:#1f9d55; --error:#d64545; --warn:#c77d02; --info:#2f6fde; --neutral:#7b8794; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#102a43; color:#fff; padding:22px 32px; }
+  header h1 { margin:0; font-size:22px; font-weight:600; }
+  header p { margin:6px 0 0; color:#bcccdc; font-size:13px; }
+  main { padding:24px 32px 48px; max-width:1400px; margin:auto; }
+  .kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:22px; }
+  .kpi { background:var(--card); border-radius:10px; padding:16px; border-top:4px solid var(--text);
+          box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .kpi .value { font-size:30px; font-weight:700; } .kpi .label { color:var(--muted); font-size:13px; }
+  .kpi.ok { border-color:var(--ok); } .kpi.error { border-color:var(--error); } .kpi.warn { border-color:var(--warn); }
+  .kpi.info { border-color:var(--info); } .kpi.neutral { border-color:var(--neutral); }
+  section { background:var(--card); border-radius:10px; padding:20px 24px; margin-bottom:22px;
+             box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  h2 { margin:0 0 6px; font-size:18px; } h3 { font-size:14px; margin:20px 0 8px; color:#334e68; }
+  h4 { margin:14px 0 6px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:var(--muted); font-weight:600; border-bottom:2px solid var(--line); padding:8px; }
+  td { border-bottom:1px solid var(--line); padding:8px; vertical-align:top; }
+  tr.details td { padding:0 8px 6px; border-bottom:1px solid var(--line); }
+  tr.row-error td:first-child { border-left:3px solid var(--error); }
+  details summary { cursor:pointer; color:var(--info); font-size:12px; padding:4px 0; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:600; color:#fff; }
+  .badge.ok { background:var(--ok); } .badge.error { background:var(--error); } .badge.warn { background:var(--warn); }
+  .badge.info { background:var(--info); } .badge.neutral { background:var(--neutral); }
+  .muted { color:var(--muted); font-weight:400; } .num { text-align:right; }
+  code { font-family:Consolas,monospace; font-size:12px; }
+  pre { background:#0f1720; color:#d9e2ec; padding:14px; border-radius:8px; overflow:auto; max-height:340px; font-size:12px; }
+  ul.history { list-style:none; padding:0; margin:0; } ul.history li { padding:3px 0; }
+  table.inner th, table.inner td { padding:5px 8px; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--muted); }
+  footer { color:var(--muted); font-size:12px; text-align:center; }
+</style></head>
+<body>
+<header>
+  <h1>EDI Monitor · Intercompany ORDERS / ORDRSP</h1>
+  <p>MECATECH Industries (ERP A · SAP MM logic) ⇄ INDUSPARTS Distribution (ERP B · SAP SD logic) ·
+     generated 2026-12-19 18:06:27 · educational simulation inspired by SAP WE02</p>
+</header>
+<main>
+  <div class="kpis"><div class="kpi "><div class="value">19</div><div class="label">Messages</div></div><div class="kpi ok"><div class="value">17</div><div class="label">Processed / sent</div></div><div class="kpi error"><div class="value">1</div><div class="label">Open errors (51/56)</div></div><div class="kpi neutral"><div class="value">1</div><div class="label">Duplicates (68)</div></div><div class="kpi warn"><div class="value">1</div><div class="label">With warnings</div></div><div class="kpi info"><div class="value">1</div><div class="label">Reprocessed</div></div></div>
+  
+        <section>
+          <h2>ERP A - MECATECH Industries (Customer / SAP MM) <span class="muted">· logical system MECCLNT100</span></h2>
+          <h3>EDI messages</h3>
+          <table><tr><th>DOCNUM</th><th>Dir.</th><th>Type</th><th>Sender → Receiver</th><th>Reference</th>
+          <th>Status</th><th>Retries</th><th>Last update</th></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000001</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000001</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDERS_1000000000000001.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000001.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000001&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;100&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;4.850&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;485.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;100&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-RLT-6205&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Roulement à billes 6205-2RS&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000020&lt;/POSEX&gt;
+      &lt;MENGE&gt;8&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;410.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;3280.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;8&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-MOT-075&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Moteur asynchrone 0,75 kW&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000030&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;60.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;600.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CPT-IND8&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Capteur inductif M8 PNP&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000002</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000002</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDERS_1000000000000002.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000002.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000002&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;20&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;18.900&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;378.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;20&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CRR-A40&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Courroie trapézoïdale A40&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000003</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000003</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDERS_1000000000000003.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000003.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000003&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;3&lt;/MENGE&gt;
+      &lt;MENEE&gt;BOX&lt;/MENEE&gt;
+      &lt;VPREI&gt;75.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;225.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;3&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-JNT-T25&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Joint torique 25x3 NBR (boîte 100)&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000004</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000004</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDERS_1000000000000004.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000004.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000004&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;95.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;950.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-FLT-H10&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Filtre hydraulique 10 µm&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000005</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000005</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDERS_1000000000000005.xml)</li></ul><h4>Message content <span class='muted'>(error/ORDERS_1000000000000005.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000005&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000005&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000005&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;0&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;185.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;740.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;4&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-VRN-D50&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Vérin pneumatique Ø50 course 200&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000006</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000001</td>
+          <td><span class="badge ok" title="Application document posted">53</span> ⚠</td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Confirmations posted, PO 4500000001 = PARTIALLY_CONFIRMED (1 warning(s))</li></ul><h4>Errors and warnings</h4><table class='inner'><tr><th>Code</th><th>Segment</th><th>Value</th><th>Description</th><th>State</th></tr><tr><td><code>WRN-PRC-001</code></td><td>E1EDP01-VPREI</td><td><code>62.5</code></td><td>Item 30: confirmed price 62.500 differs from PO price 60.000.</td><td>warning</td></tr></table><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000002.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000002&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000001&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000001&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;100&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;4.850&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;100&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-RLT-6205&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-BRG-6205&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Deep groove ball bearing 6205-2RS&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000020&lt;/POSEX&gt;
+      &lt;MENGE&gt;8&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;410.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;5&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-MOT-075&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-MTR-075&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Induction motor 0.75 kW&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000030&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;62.500&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CPT-IND8&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-SNS-M8PNP&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Inductive sensor M8 PNP&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000007</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000002</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Confirmations posted, PO 4500000002 = REJECTED</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000004.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000004&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000002&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000002&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;20&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;18.900&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;0&lt;/WMENG&gt;
+        &lt;EDATU /&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CRR-A40&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-BLT-A40&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;V-belt A40&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000008</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000003</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Confirmations posted, PO 4500000003 = CONFIRMED</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000006.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000006&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000003&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000003&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;3&lt;/MENGE&gt;
+      &lt;MENEE&gt;BOX&lt;/MENEE&gt;
+      &lt;VPREI&gt;75.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;3&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-JNT-T25&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-SEL-O25&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;O-ring 25x3 NBR&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>1000000000000009</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000004</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:27</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:27</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:27</span> Confirmations posted, PO 4500000004 = CONFIRMED</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000010.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000010&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180627&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000004&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000004&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;95.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-FLT-H10&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-FLT-H10&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Hydraulic filter 10 micron&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr></table>
+          <h3>Purchase orders (ME2L)</h3>
+          <table class="docs"><tr><th>PO</th><th>Date</th><th>Items</th><th>Value TND</th><th>Status</th></tr><tr><td><code>4500000001</code></td><td>2026-12-19</td><td>3</td><td class='num'>4,365.000</td><td><span class="badge warn">PARTIALLY CONFIRMED</span></td></tr><tr><td><code>4500000002</code></td><td>2026-12-19</td><td>1</td><td class='num'>378.000</td><td><span class="badge error">REJECTED</span></td></tr><tr><td><code>4500000003</code></td><td>2026-12-19</td><td>1</td><td class='num'>225.000</td><td><span class="badge ok">CONFIRMED</span></td></tr><tr><td><code>4500000004</code></td><td>2026-12-19</td><td>1</td><td class='num'>950.000</td><td><span class="badge ok">CONFIRMED</span></td></tr><tr><td><code>4500000005</code></td><td>2026-12-19</td><td>1</td><td class='num'>740.000</td><td><span class="badge info">SENT</span></td></tr></table>
+        </section>
+        <section>
+          <h2>ERP B - INDUSPARTS Distribution (Supplier / SAP SD) <span class="muted">· logical system INDCLNT200</span></h2>
+          <h3>EDI messages</h3>
+          <table><tr><th>DOCNUM</th><th>Dir.</th><th>Type</th><th>Sender → Receiver</th><th>Reference</th>
+          <th>Status</th><th>Retries</th><th>Last update</th></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000001</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000001</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Sales order 1000001 created (PARTIALLY_CONFIRMED)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000001.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000001&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;100&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;4.850&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;485.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;100&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-RLT-6205&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Roulement à billes 6205-2RS&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000020&lt;/POSEX&gt;
+      &lt;MENGE&gt;8&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;410.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;3280.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;8&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-MOT-075&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Moteur asynchrone 0,75 kW&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000030&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;60.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;600.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CPT-IND8&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Capteur inductif M8 PNP&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000002</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000001</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDRSP_2000000000000002.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000002.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000002&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000001&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000001&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;100&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;4.850&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;100&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-RLT-6205&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-BRG-6205&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Deep groove ball bearing 6205-2RS&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000020&lt;/POSEX&gt;
+      &lt;MENGE&gt;8&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;410.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;5&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-MOT-075&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-MTR-075&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Induction motor 0.75 kW&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000030&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;62.500&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CPT-IND8&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-SNS-M8PNP&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Inductive sensor M8 PNP&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000003</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000002</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Sales order 1000002 created (REJECTED)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000002.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000002&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;20&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;18.900&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;378.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;20&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CRR-A40&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Courroie trapézoïdale A40&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000004</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000002</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDRSP_2000000000000004.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000004.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000004&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000002&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000002&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000002&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;20&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;18.900&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;0&lt;/WMENG&gt;
+        &lt;EDATU /&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CRR-A40&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-BLT-A40&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;V-belt A40&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000005</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000003</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:26</span> Sales order 1000003 created (CONFIRMED)</li></ul><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000003.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000003&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;3&lt;/MENGE&gt;
+      &lt;MENEE&gt;BOX&lt;/MENEE&gt;
+      &lt;VPREI&gt;75.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;225.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;3&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-JNT-T25&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Joint torique 25x3 NBR (boîte 100)&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000006</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000003</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:26</span> Data passed to port OK (ORDRSP_2000000000000006.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000006.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000006&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000003&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000003&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000003&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;3&lt;/MENGE&gt;
+      &lt;MENEE&gt;BOX&lt;/MENEE&gt;
+      &lt;VPREI&gt;75.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;3&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-JNT-T25&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-SEL-O25&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;O-ring 25x3 NBR&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000007</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000004</td>
+          <td><span class="badge ok" title="Application document posted">53</span></td>
+          <td>1</td>
+          <td class="muted">2026-12-19 18:06:27</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge error" title="Application document not posted (error)">51</span> <span class='muted'>2026-12-19 18:06:26</span> 1 error(s): ERR-MAT-001</li><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> Reprocessing requested (attempt 1)</li><li><span class="badge ok" title="Application document posted">53</span> <span class='muted'>2026-12-19 18:06:27</span> Sales order 1000004 created (CONFIRMED)</li></ul><h4>Errors and warnings</h4><table class='inner'><tr><th>Code</th><th>Segment</th><th>Value</th><th>Description</th><th>State</th></tr><tr><td><code>ERR-MAT-001</code></td><td>E1EDP19-IDTNR</td><td><code>MEC-FLT-H10</code></td><td>Item 000010: no supplier material for customer material MEC-FLT-H10.</td><td>resolved</td></tr></table><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000004.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000004&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;95.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;950.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-FLT-H10&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Filtre hydraulique 10 µm&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-error">
+          <td><code>2000000000000008</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000005</td>
+          <td><span class="badge error" title="Application document not posted (error)">51</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge error" title="Application document not posted (error)">51</span> <span class='muted'>2026-12-19 18:06:26</span> 1 error(s): ERR-QTY-001</li></ul><h4>Errors and warnings</h4><table class='inner'><tr><th>Code</th><th>Segment</th><th>Value</th><th>Description</th><th>State</th></tr><tr><td><code>ERR-QTY-001</code></td><td>E1EDP01-MENGE</td><td><code>0</code></td><td>Item 000010: quantity must be a number greater than 0.</td><td>open</td></tr></table><h4>Message content <span class='muted'>(error/ORDERS_1000000000000005.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000005&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000005&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000005&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;0&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;185.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;740.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;4&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-VRN-D50&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Vérin pneumatique Ø50 course 200&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-neutral">
+          <td><code>2000000000000009</code></td>
+          <td>⬇ IN</td>
+          <td><b>ORDERS</b></td>
+          <td>MECCLNT100 → INDCLNT200</td>
+          <td>4500000001</td>
+          <td><span class="badge neutral" title="Error - no further processing">68</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:26</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready to be transferred to application">64</span> <span class='muted'>2026-12-19 18:06:26</span> IDoc ready to be transferred to application</li><li><span class="badge neutral" title="Error - no further processing">68</span> <span class='muted'>2026-12-19 18:06:26</span> ERR-DUP-001: Message 1000000000000001 from MECCLNT100 was already received.</li></ul><h4>Errors and warnings</h4><table class='inner'><tr><th>Code</th><th>Segment</th><th>Value</th><th>Description</th><th>State</th></tr><tr><td><code>ERR-DUP-001</code></td><td>EDI_DC40-DOCNUM</td><td><code>1000000000000001</code></td><td>Message 1000000000000001 from MECCLNT100 was already received.</td><td>open</td></tr></table><h4>Message content <span class='muted'>(archive/ORDERS_1000000000000001.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;1000000000000001&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDERS&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPMEC&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;MECCLNT100&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPIND&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;INDCLNT200&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180626&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK14 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;008&lt;/QUALF&gt;
+      &lt;ORGID&gt;IND1&lt;/ORGID&gt;
+    &lt;/E1EDK14&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;002&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261229&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+      &lt;NAME1&gt;MECATECH Industries&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000001&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;100&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;4.850&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;485.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;100&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-RLT-6205&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Roulement à billes 6205-2RS&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000020&lt;/POSEX&gt;
+      &lt;MENGE&gt;8&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;410.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;3280.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;8&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-MOT-075&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Moteur asynchrone 0,75 kW&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000030&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;60.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;NETWR&gt;600.000&lt;/NETWR&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-CPT-IND8&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Capteur inductif M8 PNP&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr>
+        <tr class="row-ok">
+          <td><code>2000000000000010</code></td>
+          <td>⬆ OUT</td>
+          <td><b>ORDRSP</b></td>
+          <td>INDCLNT200 → MECCLNT100</td>
+          <td>4500000004</td>
+          <td><span class="badge ok" title="Data passed to port OK">03</span></td>
+          <td></td>
+          <td class="muted">2026-12-19 18:06:27</td>
+        </tr>
+        <tr class="details"><td colspan="8"><details><summary>Details</summary>
+          <h4>Status history</h4><ul class="history"><li><span class="badge info" title="IDoc ready for dispatch">30</span> <span class='muted'>2026-12-19 18:06:27</span> IDoc ready for dispatch</li><li><span class="badge ok" title="Data passed to port OK">03</span> <span class='muted'>2026-12-19 18:06:27</span> Data passed to port OK (ORDRSP_2000000000000010.xml)</li></ul><h4>Message content <span class='muted'>(archive/ORDRSP_2000000000000010.xml)</span></h4><pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;utf-8&#x27;?&gt;
+&lt;ORDERS05&gt;
+  &lt;IDOC BEGIN=&quot;1&quot;&gt;
+    &lt;EDI_DC40 SEGMENT=&quot;1&quot;&gt;
+      &lt;TABNAM&gt;EDI_DC40&lt;/TABNAM&gt;
+      &lt;DOCNUM&gt;2000000000000010&lt;/DOCNUM&gt;
+      &lt;DIRECT&gt;1&lt;/DIRECT&gt;
+      &lt;IDOCTYP&gt;ORDERS05&lt;/IDOCTYP&gt;
+      &lt;MESTYP&gt;ORDRSP&lt;/MESTYP&gt;
+      &lt;SNDPOR&gt;SAPIND&lt;/SNDPOR&gt;
+      &lt;SNDPRT&gt;LS&lt;/SNDPRT&gt;
+      &lt;SNDPRN&gt;INDCLNT200&lt;/SNDPRN&gt;
+      &lt;RCVPOR&gt;SAPMEC&lt;/RCVPOR&gt;
+      &lt;RCVPRT&gt;LS&lt;/RCVPRT&gt;
+      &lt;RCVPRN&gt;MECCLNT100&lt;/RCVPRN&gt;
+      &lt;CREDAT&gt;20261219&lt;/CREDAT&gt;
+      &lt;CRETIM&gt;180627&lt;/CRETIM&gt;
+    &lt;/EDI_DC40&gt;
+    &lt;E1EDK01 SEGMENT=&quot;1&quot;&gt;
+      &lt;CURCY&gt;TND&lt;/CURCY&gt;
+      &lt;BELNR&gt;1000004&lt;/BELNR&gt;
+    &lt;/E1EDK01&gt;
+    &lt;E1EDK03 SEGMENT=&quot;1&quot;&gt;
+      &lt;IDDAT&gt;012&lt;/IDDAT&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK03&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;AG&lt;/PARVW&gt;
+      &lt;PARTN&gt;100210&lt;/PARTN&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDKA1 SEGMENT=&quot;1&quot;&gt;
+      &lt;PARVW&gt;LF&lt;/PARVW&gt;
+      &lt;PARTN&gt;300045&lt;/PARTN&gt;
+      &lt;NAME1&gt;INDUSPARTS Distribution&lt;/NAME1&gt;
+    &lt;/E1EDKA1&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;001&lt;/QUALF&gt;
+      &lt;BELNR&gt;4500000004&lt;/BELNR&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDK02 SEGMENT=&quot;1&quot;&gt;
+      &lt;QUALF&gt;002&lt;/QUALF&gt;
+      &lt;BELNR&gt;1000004&lt;/BELNR&gt;
+      &lt;DATUM&gt;20261219&lt;/DATUM&gt;
+    &lt;/E1EDK02&gt;
+    &lt;E1EDP01 SEGMENT=&quot;1&quot;&gt;
+      &lt;POSEX&gt;000010&lt;/POSEX&gt;
+      &lt;MENGE&gt;10&lt;/MENGE&gt;
+      &lt;MENEE&gt;PC&lt;/MENEE&gt;
+      &lt;VPREI&gt;95.000&lt;/VPREI&gt;
+      &lt;PEINH&gt;1&lt;/PEINH&gt;
+      &lt;E1EDP20 SEGMENT=&quot;1&quot;&gt;
+        &lt;WMENG&gt;10&lt;/WMENG&gt;
+        &lt;EDATU&gt;20261229&lt;/EDATU&gt;
+      &lt;/E1EDP20&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;001&lt;/QUALF&gt;
+        &lt;IDTNR&gt;MEC-FLT-H10&lt;/IDTNR&gt;
+      &lt;/E1EDP19&gt;
+      &lt;E1EDP19 SEGMENT=&quot;1&quot;&gt;
+        &lt;QUALF&gt;002&lt;/QUALF&gt;
+        &lt;IDTNR&gt;IND-FLT-H10&lt;/IDTNR&gt;
+        &lt;KTEXT&gt;Hydraulic filter 10 micron&lt;/KTEXT&gt;
+      &lt;/E1EDP19&gt;
+    &lt;/E1EDP01&gt;
+  &lt;/IDOC&gt;
+&lt;/ORDERS05&gt;</pre>
+        </details></td></tr></table>
+          <h3>Sales orders (VA05)</h3>
+          <table class="docs"><tr><th>Sales order</th><th>Customer PO</th><th>Date</th><th>Items</th><th>Confirmed value TND</th><th>Status</th></tr><tr><td><code>1000001</code></td><td>4500000001</td><td>2026-12-19</td><td>3</td><td class='num'>3,160.000</td><td><span class="badge warn">PARTIALLY CONFIRMED</span></td></tr><tr><td><code>1000002</code></td><td>4500000002</td><td>2026-12-19</td><td>1</td><td class='num'>0.000</td><td><span class="badge error">REJECTED</span></td></tr><tr><td><code>1000003</code></td><td>4500000003</td><td>2026-12-19</td><td>1</td><td class='num'>225.000</td><td><span class="badge ok">CONFIRMED</span></td></tr><tr><td><code>1000004</code></td><td>4500000004</td><td>2026-12-19</td><td>1</td><td class='num'>950.000</td><td><span class="badge ok">CONFIRMED</span></td></tr></table>
+        </section>
+  <section><h3 style="margin-top:0">Status legend (inspired by SAP IDoc statuses)</h3><div class="legend"><span><span class="badge info" title="IDoc ready for dispatch">30</span> IDoc ready for dispatch</span><span><span class="badge ok" title="Data passed to port OK">03</span> Data passed to port OK</span><span><span class="badge info" title="IDoc ready to be transferred to application">64</span> IDoc ready to be transferred to application</span><span><span class="badge ok" title="Application document posted">53</span> Application document posted</span><span><span class="badge error" title="Application document not posted (error)">51</span> Application document not posted (error)</span><span><span class="badge error" title="IDoc with errors added (partner unknown)">56</span> IDoc with errors added (partner unknown)</span><span><span class="badge neutral" title="Error - no further processing">68</span> Error - no further processing</span></div></section>
+  <footer>Educational simulation — not a real SAP system. Messages are XML files inspired by the ORDERS05 basic type.</footer>
+</main></body></html>
