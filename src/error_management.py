@@ -9,7 +9,10 @@ Business role: simulates the SAP IDoc monitoring layer.
     - error details                           (SAP: status record texts)
     - moving message files between the simulated ports
 
-Day 5 will add: duplicate detection and reprocessing (SAP: BD87).
+    - duplicate detection                     (rule RG-02)
+
+Reprocessing (SAP: BD87) is in edi_transport.reprocess_message(), because it
+must call the inbound function of the right ERP.
 
 All functions receive an open connection, so they run inside the caller's
 transaction: if the business step fails, the status change is rolled back too.
@@ -117,3 +120,47 @@ def get_errors(connection, docnum: str) -> list:
         (docnum,),
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def is_duplicate(connection, sender: str, external_docnum: str, current_docnum: str) -> bool:
+    """
+    Rule RG-02: has this sender already sent a message with this DOCNUM?
+
+    The current message is excluded, so that reprocessing the SAME message
+    (same local DOCNUM) is not seen as a duplicate.
+    """
+    if not external_docnum:
+        return False
+    row = connection.execute(
+        "SELECT 1 FROM edi_messages WHERE direction = 'INBOUND' AND sender_partner = ? "
+        "AND external_docnum = ? AND docnum <> ?",
+        (sender, external_docnum, current_docnum),
+    ).fetchone()
+    return row is not None
+
+
+def record_issues(connection, docnum: str, issues: list) -> str:
+    """
+    Store a list of issues (validation / mapping) and set the message status.
+
+    :return: the status set: 56 if a partner is unknown, otherwise 51
+    """
+    status = "56" if any(issue.status == "56" for issue in issues) else "51"
+    for issue in issues:
+        record_error(connection, docnum, issue.code, issue.description,
+                     issue.segment, issue.field, issue.value)
+    codes = sorted({issue.code for issue in issues})
+    set_status(connection, docnum, status, f"{len(issues)} error(s): {', '.join(codes)}")
+    return status
+
+
+def get_message(connection, docnum: str):
+    row = connection.execute("SELECT * FROM edi_messages WHERE docnum = ?", (docnum,)).fetchone()
+    return dict(row) if row else None
+
+
+def resolve_errors(connection, docnum: str) -> None:
+    """Mark the open errors of a message as resolved (before a reprocessing)."""
+    connection.execute(
+        "UPDATE integration_errors SET resolved = 1 WHERE docnum = ? AND resolved = 0", (docnum,)
+    )

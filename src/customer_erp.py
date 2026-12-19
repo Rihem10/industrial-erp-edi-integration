@@ -22,6 +22,7 @@ from config import ARCHIVE_DIR, ERROR_DIR, OUTBOX_DIR, SYSTEMS
 from db import transaction
 from edi_parser import ParseError, parse_idoc
 from mapping_engine import iso_date, to_number
+from validation import validate_ordrsp
 
 SYSTEM = "customer"
 FIRST_PO_NUMBER = 4500000001          # standard SAP MM number range for purchase orders
@@ -255,19 +256,20 @@ def _global_status(item_statuses: list) -> str:
     return "PARTIALLY_CONFIRMED"
 
 
-def process_inbound_ordrsp(file_path) -> dict:
+def process_inbound_ordrsp(file_path, docnum: str = None) -> dict:
     """
     Process one ORDRSP file from the inbox and update the purchase order.
 
     SAP equivalent: process code ORDR / IDOC_INPUT_ORDRSP. The confirmations
     are stored per item (table EKES, tab "Confirmations" in ME22N).
 
-    Checks: known sender (RG-03), existing purchase order (RG-15),
-    price comparison (RG-13, warning only).
+    Checks: structure, duplicate (RG-02), known sender (RG-03),
+    existing purchase order (RG-15), price comparison (RG-13, warning only).
+    :param docnum: existing DOCNUM when the message is reprocessed (BD87)
     :return: dict with docnum, status, po_number, po_status, errors, warnings
     """
     own_system = SYSTEMS[SYSTEM]
-    result = {"docnum": None, "status": None, "po_number": None,
+    result = {"docnum": docnum, "status": None, "po_number": None,
               "po_status": None, "errors": [], "warnings": []}
 
     try:
@@ -279,16 +281,17 @@ def process_inbound_ordrsp(file_path) -> dict:
     po_number = (message or {}).get("references", {}).get("001", {}).get("BELNR")
     result["po_number"] = po_number
 
-    # Register the inbound message: status 64
-    with transaction(SYSTEM) as connection:
-        docnum = error_management.next_docnum(connection, own_system["docnum_prefix"])
-        error_management.register_message(
-            connection, docnum, direction="INBOUND", message_type="ORDRSP",
-            sender=control.get("SNDPRN") or "UNKNOWN", receiver=own_system["logical_system"],
-            reference=po_number, file_name=file_path.name, status="64",
-            external_docnum=control.get("DOCNUM"),
-        )
-    result["docnum"] = docnum
+    # Register the inbound message: status 64 (new message only)
+    if docnum is None:
+        with transaction(SYSTEM) as connection:
+            docnum = error_management.next_docnum(connection, own_system["docnum_prefix"])
+            error_management.register_message(
+                connection, docnum, direction="INBOUND", message_type="ORDRSP",
+                sender=control.get("SNDPRN") or "UNKNOWN", receiver=own_system["logical_system"],
+                reference=po_number, file_name=file_path.name, status="64",
+                external_docnum=control.get("DOCNUM"),
+            )
+        result["docnum"] = docnum
 
     def fail(connection, code, description, status="51", segment=None, field=None, value=None):
         error_management.record_error(connection, docnum, code, description, segment, field, value)
@@ -297,8 +300,17 @@ def process_inbound_ordrsp(file_path) -> dict:
         result["errors"].append(description)
 
     with transaction(SYSTEM) as connection:
+        issues = validate_ordrsp(message) if message else []
         if message is None:
             fail(connection, "ERR-STR-001", parse_error)
+        elif error_management.is_duplicate(connection, control.get("SNDPRN"),
+                                           control.get("DOCNUM"), docnum):
+            fail(connection, "ERR-DUP-001",
+                 f"Message {control.get('DOCNUM')} from {control.get('SNDPRN')} was already received.",
+                 status="68", segment="EDI_DC40", field="DOCNUM", value=control.get("DOCNUM"))
+        elif issues:
+            result["status"] = error_management.record_issues(connection, docnum, issues)
+            result["errors"] = [i.description for i in issues]
         elif connection.execute("SELECT 1 FROM suppliers WHERE edi_partner_id = ?",
                                 (control.get("SNDPRN"),)).fetchone() is None:
             fail(connection, "ERR-PRT-001", f"Sender {control.get('SNDPRN')} is not a known supplier.",

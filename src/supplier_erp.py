@@ -23,6 +23,7 @@ from config import ARCHIVE_DIR, ERROR_DIR, OUTBOX_DIR, SYSTEMS
 from db import transaction
 from edi_parser import ParseError, parse_idoc
 from mapping_engine import map_orders
+from validation import validate_orders
 
 SYSTEM = "supplier"
 FIRST_SO_NUMBER = 1000001
@@ -175,67 +176,80 @@ def send_ordrsp(connection, sales_order: dict, mapped: dict, message: dict) -> s
 # ---------------------------------------------------------------------
 # Inbound ORDERS processing (SAP: process code ORDE / IDOC_INPUT_ORDERS)
 # ---------------------------------------------------------------------
-def process_inbound_orders(file_path) -> dict:
+def process_inbound_orders(file_path, docnum: str = None) -> dict:
     """
     Process one ORDERS file from the inbox.
 
+    Processing order (all checks BEFORE any document creation, rule RG-16):
+        1. read the XML                         -> ERR-STR-001 if unreadable
+        2. register the message (status 64)     -> skipped when reprocessing
+        3. duplicate check                      -> status 68, ERR-DUP-001
+        4. validation (structure, qty, dates)   -> status 51
+        5. mapping (partner, customer, material)-> status 56 / 51
+        6. ATP + sales order + ORDRSP           -> status 53
+
+    :param docnum: existing DOCNUM when the message is REPROCESSED (BD87),
+                   None for a new message
     :return: dict with docnum, status, so_number, ordrsp_docnum, errors
     """
     own_system = SYSTEMS[SYSTEM]
-    result = {"docnum": None, "status": None, "so_number": None,
+    result = {"docnum": docnum, "status": None, "so_number": None,
               "ordrsp_docnum": None, "errors": []}
 
-    # 1. Read the file -----------------------------------------------------
+    # 1. Read the file
+    parse_error = None
     try:
         message = parse_idoc(file_path)
-        control = message["control"]
     except ParseError as error:
-        message, control = None, {}
-        parse_error = str(error)
+        message, parse_error = None, str(error)
+    control = message["control"] if message else {}
 
-    # 2. Register the inbound message: status 64 ---------------------------
-    with transaction(SYSTEM) as connection:
-        docnum = error_management.next_docnum(connection, own_system["docnum_prefix"])
-        error_management.register_message(
-            connection, docnum, direction="INBOUND", message_type="ORDERS",
-            sender=control.get("SNDPRN") or "UNKNOWN", receiver=own_system["logical_system"],
-            reference=(message or {}).get("references", {}).get("001", {}).get("BELNR"),
-            file_name=file_path.name, status="64", external_docnum=control.get("DOCNUM"),
-        )
-    result["docnum"] = docnum
-
-    if message is None:                                   # structure error
+    # 2. Register the inbound message: status 64 (new message only)
+    if docnum is None:
         with transaction(SYSTEM) as connection:
-            error_management.record_error(connection, docnum, "ERR-STR-001", parse_error)
-            error_management.set_status(connection, docnum, "51", "Structure error: " + parse_error)
-        error_management.move_message_file(file_path, ERROR_DIR)
-        result.update(status="51", errors=[parse_error])
-        return result
+            docnum = error_management.next_docnum(connection, own_system["docnum_prefix"])
+            error_management.register_message(
+                connection, docnum, direction="INBOUND", message_type="ORDERS",
+                sender=control.get("SNDPRN") or "UNKNOWN", receiver=own_system["logical_system"],
+                reference=(message or {}).get("references", {}).get("001", {}).get("BELNR"),
+                file_name=file_path.name, status="64", external_docnum=control.get("DOCNUM"),
+            )
+        result["docnum"] = docnum
 
-    # 3 to 6. Mapping, availability, sales order, ORDRSP -------------------
     try:
         with transaction(SYSTEM) as connection:
-            mapped = map_orders(connection, message)
+            if message is None:
+                error_management.record_error(connection, docnum, "ERR-STR-001", parse_error)
+                error_management.set_status(connection, docnum, "51", "Structure error: " + parse_error)
+                result.update(status="51", errors=[parse_error])
 
-            if mapped["errors"]:
-                status = "56" if any(e.status == "56" for e in mapped["errors"]) else "51"
-                for e in mapped["errors"]:
-                    error_management.record_error(connection, docnum, e.code, e.description,
-                                                  e.segment, e.field, e.value)
-                error_management.set_status(
-                    connection, docnum, status,
-                    f"{len(mapped['errors'])} error(s): " + "; ".join(e.code for e in mapped["errors"]),
-                )
-                result.update(status=status, errors=[e.description for e in mapped["errors"]])
+            # 3. Duplicate: recorded with status 68, never processed again
+            elif error_management.is_duplicate(connection, control.get("SNDPRN"),
+                                               control.get("DOCNUM"), docnum):
+                text = (f"Message {control.get('DOCNUM')} from {control.get('SNDPRN')} "
+                        "was already received.")
+                error_management.record_error(connection, docnum, "ERR-DUP-001", text,
+                                              "EDI_DC40", "DOCNUM", control.get("DOCNUM"))
+                error_management.set_status(connection, docnum, "68", "ERR-DUP-001: " + text)
+                result.update(status="68", errors=[text])
+
             else:
-                sales_order = create_sales_order(connection, mapped, docnum)
-                ordrsp_docnum = send_ordrsp(connection, sales_order, mapped, message)
-                error_management.set_status(
-                    connection, docnum, "53",
-                    f"Sales order {sales_order['so_number']} created ({sales_order['status']})",
-                )
-                result.update(status="53", so_number=sales_order["so_number"],
-                              ordrsp_docnum=ordrsp_docnum)
+                # 4 + 5. Validation and mapping: all issues collected together
+                mapped = map_orders(connection, message)
+                issues = validate_orders(message) + mapped["errors"]
+                if issues:
+                    status = error_management.record_issues(connection, docnum, issues)
+                    result.update(status=status, errors=[i.description for i in issues])
+                else:
+                    # 6. Sales order + ORDRSP
+                    sales_order = create_sales_order(connection, mapped, docnum)
+                    ordrsp_docnum = send_ordrsp(connection, sales_order, mapped, message)
+                    error_management.set_status(
+                        connection, docnum, "53",
+                        f"Sales order {sales_order['so_number']} created ({sales_order['status']})",
+                    )
+                    result.update(status="53", so_number=sales_order["so_number"],
+                                  ordrsp_docnum=ordrsp_docnum)
     except Exception as error:                            # unexpected technical error
         with transaction(SYSTEM) as connection:
             error_management.record_error(connection, docnum, "ERR-SYS-001", str(error))
@@ -245,6 +259,23 @@ def process_inbound_orders(file_path) -> dict:
     target = ARCHIVE_DIR if result["status"] == "53" else ERROR_DIR
     error_management.move_message_file(file_path, target)
     return result
+
+
+# ---------------------------------------------------------------------
+# Master data maintenance
+# ---------------------------------------------------------------------
+def create_material_mapping(customer_id: str, customer_material: str, supplier_material: str,
+                            customer_unit: str = "PC", conversion_factor: float = 1) -> None:
+    """
+    Create a customer-material mapping (SAP: customer-material info record, VD51 / KNMT).
+    Used to correct an ERR-MAT-001 error before reprocessing the message.
+    """
+    with transaction(SYSTEM) as connection:
+        connection.execute(
+            "INSERT INTO material_mapping (customer_id, customer_material, supplier_material, "
+            "customer_unit, conversion_factor) VALUES (?, ?, ?, ?, ?)",
+            (customer_id, customer_material, supplier_material, customer_unit, conversion_factor),
+        )
 
 
 def get_sales_order(so_number: str):
