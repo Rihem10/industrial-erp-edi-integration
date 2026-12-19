@@ -9,7 +9,7 @@
 
 **Le résultat.** Un simulateur qui automatise ce flux entre deux ERP indépendants, sur le modèle SAP S/4HANA ALE/EDI : bon de commande (logique MM) → message **ORDERS** → commande client et contrôle du stock (logique SD) → confirmation **ORDRSP** → mise à jour du bon de commande, avec gestion des erreurs, retraitement et supervision.
 
-**▶ [Voir le moniteur EDI en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** — cliquez sur « Details » sous un message pour voir son historique, ses erreurs et son contenu XML.
+**▶ [Essayer le simulateur en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** : créez des bons de commande, provoquez des erreurs, corrigez et retraitez. Tout repart à zéro à chaque visite.
 
 ![Moniteur EDI](documentation/images/monitor.png)
 
