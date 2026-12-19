@@ -12,6 +12,7 @@ Usage (from the project root):
 
 import sqlite3
 import sys
+from contextlib import contextmanager
 
 from config import DATA_DIR, SYSTEMS
 
@@ -31,6 +32,26 @@ def get_connection(system: str) -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row             # access columns by name: row["po_number"]
     connection.execute("PRAGMA foreign_keys = ON")   # SQLite disables FK checks by default
     return connection
+
+
+@contextmanager
+def transaction(system: str):
+    """
+    Open a connection for a unit of work, then always close it.
+
+    - success   -> COMMIT (all changes are saved together)
+    - exception -> ROLLBACK (nothing is saved: no half-created document)
+
+    Usage:
+        with transaction("customer") as connection:
+            connection.execute(...)
+    """
+    connection = get_connection(system)
+    try:
+        with connection:          # commit on success, rollback on error
+            yield connection
+    finally:
+        connection.close()        # always release the .db file (important on Windows)
 
 
 def run_sql_script(connection: sqlite3.Connection, script_path) -> None:
@@ -56,19 +77,18 @@ def init_database(system: str, reset: bool = False) -> None:
 
     already_exists = db_file.exists()
 
-    with get_connection(system) as connection:
+    with transaction(system) as connection:
         run_sql_script(connection, config["schema"])        # tables (CREATE TABLE IF NOT EXISTS)
         if not already_exists:
             run_sql_script(connection, config["seed"])      # master data only on first creation
 
-    connection.close()
     state = "already existed (master data unchanged)" if already_exists else "created with master data"
     print(f"  [ok] {db_file.name} {state}")
 
 
 def print_summary(system: str) -> None:
     """Display every table of a system with its number of rows."""
-    with get_connection(system) as connection:
+    with transaction(system) as connection:
         tables = connection.execute(
             "SELECT name FROM sqlite_master "
             "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
@@ -80,7 +100,6 @@ def print_summary(system: str) -> None:
             name = table["name"]
             count = connection.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
             print(f"  {name:<25} {count:>5} row(s)")
-    connection.close()
 
 
 if __name__ == "__main__":
