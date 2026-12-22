@@ -15,6 +15,17 @@
 
 > ⚠️ **Simulation pédagogique.** Aucun système SAP n'est installé ni configuré. Les messages XML reprennent les noms de segments et de champs d'ORDERS05, sans validation contre le schéma SAP officiel. Ce qui est simulé et ce qu'exigerait un vrai SAP : [`sap_vs_simulation.md`](documentation/sap_vs_simulation.md).
 
+### Simulateur + 3 études de cas SAP
+
+| Partie | Ce qu'elle montre |
+|---|---|
+| **Simulateur** (ce dépôt) | La logique complète du flux : messages ORDERS05, mapping, contrôle de stock, confirmations, erreurs, retraitement, 14 tests automatisés |
+| **[Étude de cas 1 – Paramétrage ALE/EDI](etudes-de-cas/01_dossier_parametrage_ale_edi.md)** | Ce qu'il faudrait paramétrer dans SAP S/4HANA : systèmes logiques, ports, sorties NEU / BA00, profils partenaires WE20, codes ORDE / ORDR, correspondances, script de recette |
+| **[Étude de cas 2 – Runbook des incidents IDoc](etudes-de-cas/02_runbook_incidents_idoc.md)** | Comment le support diagnostique, corrige et retraite 11 incidents types (statuts 02, 30, 56, 51, 64, doublons…) |
+| **[Étude de cas 3 – ABAP](etudes-de-cas/abap/README.md)** | Rapport ALV de supervision des IDocs en erreur et classe de règles de contrôle avec tests ABAP Unit (code illustratif, non exécuté) |
+
+Correspondance avec les activités d'un sujet « flux EDI ORDERS / ORDRSP » : [`etudes-de-cas/README.md`](etudes-de-cas/README.md).
+
 ---
 
 ## Démarrage rapide
@@ -107,6 +118,7 @@ Deux bases SQLite **séparées**, une par ERP : comme deux vrais systèmes, ERP 
 | [Architecture](documentation/architecture.md) | Composants, modèle de données, cycle de vie des messages |
 | [SAP réel ↔ simulation](documentation/sap_vs_simulation.md) | Correspondance objet par objet, paramétrage d'un vrai projet, **conformité du format ORDERS05** |
 | [Guide utilisateur](documentation/user_guide.md) | Installation, menu, procédure de support |
+| [Études de cas SAP](etudes-de-cas/README.md) | Paramétrage ALE/EDI, runbook des incidents IDoc, ABAP |
 
 ## Limites et évolutions
 
