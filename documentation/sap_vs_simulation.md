@@ -41,6 +41,8 @@
 
 ## 2. Ce qu'il faudrait paramétrer dans un vrai projet
 
+> Le détail (valeurs, ordre, points à valider, script de recette) se trouve dans l'[étude de cas 1 – Dossier de paramétrage ALE/EDI](../etudes-de-cas/01_dossier_parametrage_ale_edi.md). La procédure de support est dans l'[étude de cas 2](../etudes-de-cas/02_runbook_incidents_idoc.md).
+
 | # | Activité | Transaction(s) | Système |
 |---|---|---|---|
 | 1 | Définir et affecter les systèmes logiques | BD54, SCC4 | A et B |
@@ -62,7 +64,7 @@
 | Compréhension des processus P2P et O2C, et de leur articulation | Navigation et paramétrage dans SAP GUI / Fiori |
 | Logique ORDERS / ORDRSP, rôle de chaque segment utilisé | Validation des IDocs contre le schéma SAP |
 | Règles de mapping : partenaires, articles, unités, dates, prix | Détermination des messages par les conditions |
-| Cycle de vie des statuts IDoc et gestion des erreurs | Programmation ABAP (exits, BAdI) |
+| Cycle de vie des statuts IDoc et gestion des erreurs | Programmation ABAP en conditions réelles : du code est **illustré** dans l'[étude de cas 3](../etudes-de-cas/abap/README.md), mais non compilé |
 | Stratégie de test : cas nominaux et cas d'erreur, retraitement | Performances, volumes, sécurité des échanges |
 | Rédaction de spécifications, d'un mapping et d'un plan de test | Transport des paramétrages (SE09 / STMS) |
 
