@@ -3,8 +3,8 @@
 | Élément | Valeur |
 |---|---|
 | Document | Plan de test et cahier de recette |
-| Version | 1.2 |
-| Date | 19/12/2026 |
+| Version | 1.3 |
+| Date | 24/12/2026 |
 | Script | `tests/test_integration.py` |
 | Rapport | [`reports/test_report.md`](../reports/test_report.md) |
 
@@ -25,7 +25,7 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | Indépendance | Chaque test repart d'un environnement vierge (bases + dossiers des messages) |
 | Erreurs réalistes | Le XML est modifié **après** sa génération, comme le ferait un émetteur externe mal paramétré (ERP A refuse ces erreurs à la saisie) — équivalent pédagogique de WE19 |
 | Automatisation | `unittest` (bibliothèque standard), exécution en moins de 5 secondes |
-| Traçabilité | Chaque test porte l'identifiant du scénario (T1 à T12) des spécifications |
+| Traçabilité | Chaque test porte l'identifiant du scénario (T1 à T20) des spécifications |
 
 ## 3. Données de test
 
@@ -57,29 +57,39 @@ Vérifier de bout en bout que le flux ORDERS / ORDRSP :
 | T12 | Retraitement interdit | Retraitement d'un message 53, puis d'un message 68 | Refus (`ReprocessingError`) dans les deux cas | ✅ |
 | T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain ; délai minimal du fournisseur : 3 jours | ORDRSP au statut 53 + WRN-DAT-001, date confirmée > date demandée, bon de commande `CONFIRMED` | ✅ |
 | T14 | Reliquat en 2ᵉ échéance | 8 × MEC-MOT-075 (stock 5, réapprovisionnement 21 jours) | Commande client 5 + 3 en reliquat (2ᵉ date plus tardive) ; deux lignes de confirmation chez le client ; bon de commande `CONFIRMED` + WRN-DAT-001 | ✅ |
+| T15 | Segment obligatoire absent | `E1EDK01` supprimé du message | Statut 51, ERR-STR-001, aucune commande client | ✅ |
+| T16 | Client inconnu | Donneur d'ordre `999999` | Statut 51, ERR-PRT-002, aucune commande client | ✅ |
+| T17 | Date passée | Livraison demandée la veille | Statut 51, ERR-DAT-002, aucune commande client | ✅ |
+| T18 | Confirmation non rattachée | ORDRSP qui cite un bon de commande inexistant | ORDRSP au statut 51, ERR-PO-001, bon de commande inchangé (`SENT`) | ✅ |
+| T19 | Échec technique pendant l'enregistrement | Interruption simulée, puis retraitement | 51, ERR-SYS-001, aucune écriture conservée ; puis 53 avec une seule commande client | ✅ |
+| T20 | Correction à la source | T6, retraitement, puis nouvel ORDERS corrigé | Retraitement : encore 51. Ancien message 68, nouveau message 53, une seule commande client | ✅ |
 
 ## 5. Traçabilité règles de gestion ↔ tests
 
 | Règle | Description | Test(s) |
 |---|---|---|
-| RG-01 | Segments obligatoires | Contrôlé par `validation.py` à chaque message ; pas de test dédié (évolution possible) |
+| RG-01 | Segments obligatoires | T15 |
 | RG-02 | Doublon | T8, T12 |
 | RG-03 | Émetteur connu | T5 |
+| RG-04 | Client connu | T16 |
 | RG-05 | Correspondance d'article | T4, T9 |
 | RG-06 | Quantité > 0 | T6 |
 | RG-07 | Date présente | T7 |
+| RG-08 | Date non passée | T17 |
 | RG-09 / 10 / 11 | Confirmation totale / partielle / rejet | T1, T2, T3 |
 | RG-12 | Date confirmée ≥ aujourd'hui + 3 jours | T13 (vérifie explicitement le décalage) |
 | RG-13 | Écart de prix = avertissement | T11 |
 | RG-17 | Date confirmée plus tardive = avertissement | T13, T14 |
 | RG-18 | Reliquat en 2ᵉ échéance | T14 |
+| RG-15 | ORDRSP rattaché à un bon de commande existant | T18 |
+| RG-19 | Correction à la source | T20 |
 | RG-14 | Statut global de la commande | T1, T2, T3 |
-| RG-16 | Tout ou rien | T4, T6 (aucune commande client créée) |
+| RG-16 | Tout ou rien | T4 à T7, T15 à T17, T19 (aucune commande client créée) |
 | EF-S03 / S04 | Retraitement autorisé (51) / interdit (68) | T9, T12 |
 
 ## 6. Matrice de traçabilité : besoin → exigence → règle → test → résultat
 
-| Besoin métier (spécifications, 1.2) | Exigence | Règle | Test | Résultat observé (rapport du 19/12/2026) |
+| Besoin métier (spécifications, 1.2) | Exigence | Règle | Test | Résultat observé (rapport du 24/12/2026) |
 |---|---|---|---|---|
 | P1 · Supprimer la double saisie | EF-A03, EF-B04, EF-B06 | RG-09 | T1 | ✅ Commande client créée sans ressaisie, ORDRSP 53 |
 | P5 · Codes articles différents | EF-M01, EF-M05 | RG-05 | T4, T9 | ✅ 51 sans correspondance, 53 après correction |
@@ -97,16 +107,18 @@ Le détail de chaque exécution figure dans [`reports/test_report.md`](../report
 ## 7. Exécution
 
 ```bash
-python tests/test_integration.py
+python tests/test_integration.py      # moteur Python
+node tests/test_web_engine.js         # moteur du simulateur web
 ```
 
-Critère d'acceptation : **14 tests réussis sur 14**. Les tests sont aussi lancés automatiquement par GitHub à chaque envoi de code (intégration continue, Python 3.10 et 3.14) : voir l'onglet **Actions** du dépôt. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
+Critère d'acceptation : **20 tests réussis sur 20** en Python et 20 sur 20 dans le moteur web. Les tests sont aussi lancés automatiquement par GitHub à chaque envoi de code (intégration continue, Python 3.10 et 3.14) : voir l'onglet **Actions** du dépôt. Le rapport est régénéré à chaque exécution dans `reports/test_report.md`.
 
 ## 8. Stratégie de gestion des erreurs
 
 | Type d'erreur | Statut | Fichier déplacé vers | Action du support |
 |---|---|---|---|
-| Structure, données, mapping | 51 | `messages/error/` | Corriger la donnée de base, puis retraiter (option 9 du menu) |
+| Structure, données, mapping | 51 | `messages/error/` | Donnée manquante chez B : corriger, puis retraiter (option 9). Contenu faux : corriger à la source et renvoyer (option 14) |
+| Échec technique | 51 + ERR-SYS-001 | `messages/error/` | Vérifier la cause, puis retraiter (option 9) |
 | Partenaire inconnu | 56 | `messages/error/` | Créer le partenaire, puis retraiter |
 | Doublon | 68 | `messages/error/` | Aucune : le message est conservé pour la traçabilité |
 | Écart de prix | 53 + WRN-PRC-001 | `messages/archive/` | Vérification par l'acheteur |

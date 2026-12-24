@@ -8,7 +8,7 @@ ORDERS;E1EDK01;;BELNR;N° du document;purchase_orders.po_number;—;Copie;EKKO-E
 ORDERS;E1EDK14;008;ORGID;Organisation commerciale;Constante IND1;—;Information (domaine commercial);EDSDC (VOE2)
 ORDERS;E1EDK03;012;DATUM;Date du document;purchase_orders.order_date;—;AAAA-MM-JJ → AAAAMMJJ;EKKO-BEDAT
 ORDERS;E1EDK03;002;DATUM;Date de livraison souhaitée (en-tête);Min des dates de poste;—;AAAA-MM-JJ → AAAAMMJJ;—
-ORDERS;E1EDKA1;AG;PARTN;Donneur d'ordre (n° client chez le fournisseur);suppliers.our_account_number (100210);sales_orders.customer_id;Conversion via partner_mapping, sinon 51 ERR-PRT-002;LFA1-EIKTO → EDPAR (VOE4)
+ORDERS;E1EDKA1;AG;PARTN;Donneur d'ordre (n° client chez le fournisseur);suppliers.our_account_number (100210);sales_orders.customer_id;Conversion via partner_mapping, sinon 51 ERR-PRT-002;LFM1-EIKTO → EDPAR (VOE4)
 ORDERS;E1EDKA1;LF;PARTN;Fournisseur (n° chez le client);purchase_orders.supplier_id (300045);Renvoyé dans l'ORDRSP;Copie;EKKO-LIFNR
 ORDERS;E1EDK02;001;BELNR;N° du bon de commande client;purchase_orders.po_number;sales_orders.customer_po_number;"Copie ; obligatoire (RG-01)";VBKD-BSTKD
 ORDERS;E1EDP01;;POSEX;N° de poste client;purchase_order_items.item_no;sales_order_items.customer_item_no;10 → 000010;EKPO-EBELP → VBAP-POSEX

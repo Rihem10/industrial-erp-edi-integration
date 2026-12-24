@@ -3,8 +3,8 @@
 | Élément | Valeur |
 |---|---|
 | Document | Ce qui est simulé, ce qui exigerait un vrai SAP S/4HANA |
-| Version | 1.2 |
-| Date | 19/12/2026 |
+| Version | 1.3 |
+| Date | 24/12/2026 |
 
 > Ce projet **ne configure aucun système SAP**. Il reproduit la **logique métier et la logique d'intégration** d'un flux ALE/EDI ORDERS / ORDRSP, pour démontrer la compréhension des processus, des données et des contrôles. Ce document sépare clairement ce qui est démontré de ce qui reste à faire dans un vrai SAP.
 
@@ -34,12 +34,15 @@
 | Confirmation | Message BA00, média 6 → ORDRSP | `send_ordrsp()` | Logique respectée |
 | Traitement entrant ORDRSP | Code de traitement ORDR → `IDOC_INPUT_ORDRSP` | `customer_erp.process_inbound_ordrsp()` | Logique respectée |
 | Confirmations fournisseur | EKES, clé de contrôle de confirmation, onglet Confirmations de ME22N | Table `po_confirmations` | Logique respectée |
+| Écarts à la confirmation | Avec une clé de contrôle de confirmation, SAP compare quantités, prix et dates à des tolérances ; hors tolérance, il avertit et ne met pas à jour le document d'achat | Toute confirmation est enregistrée ; l'écart produit un avertissement | Simplifié |
 | Supervision | WE02 / WE05, éventuellement SAP AIF | `monitor.py` (HTML) et option 6 du menu | Logique respectée |
 | Retraitement | BD87 | `edi_transport.reprocess_message()` | Logique respectée |
 | Test d'un IDoc | WE19 (outil de test) | Tests qui modifient le XML avant transport | Équivalent pédagogique |
 | Doublons | Pas de contrôle générique par défaut ; selon le cas : contrôle du n° de commande client en SD, ou contrôle par le middleware | Contrôle émetteur + DOCNUM externe (RG-02) | Choix de conception |
 
 ## 2. Ce qu'il faudrait paramétrer dans un vrai projet
+
+> Le détail (valeurs, ordre, points à valider, script de recette) se trouve dans l'[étude de cas 1 – Dossier de paramétrage ALE/EDI](../etudes-de-cas/01_dossier_parametrage_ale_edi.md). La procédure de support est dans l'[étude de cas 2](../etudes-de-cas/02_runbook_incidents_idoc.md).
 
 | # | Activité | Transaction(s) | Système |
 |---|---|---|---|
@@ -62,7 +65,7 @@
 | Compréhension des processus P2P et O2C, et de leur articulation | Navigation et paramétrage dans SAP GUI / Fiori |
 | Logique ORDERS / ORDRSP, rôle de chaque segment utilisé | Validation des IDocs contre le schéma SAP |
 | Règles de mapping : partenaires, articles, unités, dates, prix | Détermination des messages par les conditions |
-| Cycle de vie des statuts IDoc et gestion des erreurs | Programmation ABAP (exits, BAdI) |
+| Cycle de vie des statuts IDoc et gestion des erreurs | Programmation ABAP en conditions réelles : du code est **illustré** dans l'[étude de cas 3](../etudes-de-cas/abap/README.md), mais non compilé |
 | Stratégie de test : cas nominaux et cas d'erreur, retraitement | Performances, volumes, sécurité des échanges |
 | Rédaction de spécifications, d'un mapping et d'un plan de test | Transport des paramétrages (SE09 / STMS) |
 
@@ -85,3 +88,15 @@ Le format est **inspiré** d'ORDERS05 : il reprend les vrais noms de segments et
 | Validation | Contrôles de structure et de règles de gestion dans `validation.py`, sans schéma XSD | Remplacé |
 
 **Dans un vrai projet**, on récupérerait la définition exacte du type de base sur le système cible (documentation de l'IDoc dans **WE60**, qui permet aussi d'obtenir son schéma XML), puis on validerait les messages contre ce schéma et on testerait avec **WE19**. Ce schéma n'est pas reproduit ici : il appartient à SAP et se génère depuis un système sous licence.
+
+## 5. Sources SAP consultées
+
+| Sujet | Source |
+|---|---|
+| ORDERS sortant : NEU, application EF, code ME10, partenaire LI / LF | [SAP Help : Sending a Purchase Order via EDI](https://help.sap.com/saphelp_erp2005/helpdata/EN/dc/6b7c9f43d711d1893e0000e8323c4f/content.htm) |
+| ORDERS entrant : code ORDE, partenaire KU, ou LS si l'IDoc vient d'un SAP par tRFC | [SAP Help : EDI Inbound Processing, Sales Order](https://help.sap.com/saphelp_470/helpdata/en/dc/6b7cac43d711d1893e0000e8323c4f/content.htm) |
+| ORDRSP sortant : code SD10, partenaire KU / SP | [SAP Help : outbound order confirmation](https://help.sap.com/saphelp_470/helpdata/en/cf/ab3827940311d295e600a0c9306667/content.htm) |
+| ORDRSP entrant : code ORDR, clé de confirmation, tolérances | [SAP Help : acknowledgment via EDI](https://help.sap.com/saphelp_470/helpdata/en/aa/38b05e61c711d2b459006094b9476a/content.htm) |
+| Ports, profils et conditions dans S/4HANA | [SAP PRESS Blog](https://blog.sap-press.com/configure-edi-interfaces-with-mm-in-sap-s4hana) |
+
+Les pages SAP Help citées décrivent des versions antérieures à S/4HANA : à confirmer sur le système cible.

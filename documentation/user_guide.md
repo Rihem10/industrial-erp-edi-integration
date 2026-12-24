@@ -3,10 +3,28 @@
 | Élément | Valeur |
 |---|---|
 | Document | Installation, utilisation et procédure de support |
-| Version | 1.0 |
-| Date | 19/12/2026 |
+| Version | 1.1 |
+| Date | 24/12/2026 |
 
 ---
+
+## Simulateur web (sans installation)
+
+Ouvrir https://rihem10.github.io/industrial-erp-edi-integration/ ou le fichier `docs/index.html`.
+
+Chaque titre du menu ouvre sa page. Le bouton **+** déplie le détail ; « Tout déplier » ouvre toute la page.
+
+| Je veux… | Où aller |
+|---|---|
+| Comprendre le flux en 1 minute | **Accueil**, « Lancer la démo guidée », puis « Exécuter l'étape » |
+| Voir un exemple complet | **Suivi du flux** : un exemple est chargé à l'ouverture |
+| Créer ma propre commande | **Simulateur** : ajouter un article, créer, envoyer, lancer le cycle EDI |
+| Provoquer une erreur | Simulateur : choisir une erreur dans la liste à côté de « Envoyer l'ORDERS » |
+| Corriger une erreur | **Moniteur** : ouvrir le message, lire la cause et l'action proposée, utiliser le bouton indiqué |
+| Suivre une donnée de A à B | **Mapping** : choisir un exemple et un sens |
+| Vérifier les tests | **Tests** : « Exécuter les tests », puis **+** sur un test et « Voir ce test dans le suivi » |
+
+Les données sont effacées à chaque rechargement de la page.
 
 ## 1. Installation
 
@@ -27,7 +45,8 @@ Aucune bibliothèque à installer. Les bases de données sont créées automatiq
 | `python src/main.py scenarios` | 7 scénarios métier + ouverture du moniteur HTML |
 | `python src/monitor.py` | Régénère et ouvre le moniteur HTML |
 | `python src/db.py --reset` | Recrée les deux bases à vide |
-| `python tests/test_integration.py` | 14 tests + rapport |
+| `python tests/test_integration.py` | 20 tests + rapport |
+| `node tests/test_web_engine.js` | Les mêmes 20 scénarios sur le moteur web (Node.js nécessaire) |
 
 > ⚠️ `demo`, `scenarios`, l'option 13 et les tests **remettent les données à zéro**.
 
@@ -48,6 +67,7 @@ Aucune bibliothèque à installer. Les bases de données sont créées automatiq
 | 11 | Démonstration complète | — |
 | 12 | Charger tous les scénarios | — |
 | 13 | Remise à zéro | — |
+| 14 | Corriger à la source : clôturer l'ORDERS refusé et en envoyer un nouveau | Statut 68, puis nouvelle sortie NEU |
 
 ## 4. Procédure de support : un message est en erreur
 
@@ -60,6 +80,8 @@ Exemple : un nouvel article `MEC-FLT-H10` est commandé, mais sa correspondance 
 | 3. Corriger | 10 | Créer la correspondance `MEC-FLT-H10` → `IND-FLT-H10` |
 | 4. Retraiter | 9 | Le même message (même DOCNUM) passe au statut **53**, la commande client est créée |
 | 5. Terminer | 3 | L'ORDRSP est envoyée puis traitée : le bon de commande est confirmé |
+
+> **Quel bouton choisir ?** Donnée manquante chez le fournisseur (article non relié) : corriger, puis retraiter (9). Contenu faux dans le message (quantité, date, émetteur) : retraiter ne change rien, utiliser l'option 14.
 
 ## 5. Où trouver quoi
 

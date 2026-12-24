@@ -331,6 +331,27 @@ def menu_reprocess() -> None:
         print(f"  [refused] {error}")
 
 
+def menu_correct_and_resend() -> None:
+    print("  Error at the source: close the refused ORDERS (68) and send a corrected one (new DOCNUM)")
+    with transaction("supplier") as connection:
+        candidates = connection.execute(
+            "SELECT docnum, reference_number, current_status FROM edi_messages "
+            "WHERE direction = 'INBOUND' AND message_type = 'ORDERS' "
+            "AND current_status IN ('51', '56') ORDER BY docnum"
+        ).fetchall()
+    if not candidates:
+        print("  No ORDERS in status 51 / 56.")
+        return
+    for c in candidates:
+        print(f"   {c['docnum']}  PO {c['reference_number']}  status {c['current_status']}")
+    docnum = ask("  DOCNUM to replace", candidates[0]["docnum"])
+    try:
+        sent = edi_transport.correct_and_resend(docnum)
+        print(f"  New ORDERS {sent['docnum']} in the outbox. Run the EDI cycle (option 3).")
+    except (edi_transport.ReprocessingError, customer_erp.PurchaseOrderError) as error:
+        print(f"  [refused] {error}")
+
+
 def menu_create_mapping() -> None:
     print("  Create a customer-material mapping in ERP B (like VD51)")
     customer_material = ask("  Customer material", "MEC-FLT-H10")
@@ -358,6 +379,7 @@ MENU = [
     ("11", "Demo   - End-to-end demonstration", run_end_to_end),
     ("12", "Demo   - Load all business scenarios", load_scenarios),
     ("13", "Reset  - Fresh start (databases + messages)", reset_environment),
+    ("14", "Support - Correct at the source and resend an ORDERS", menu_correct_and_resend),
 ]
 
 

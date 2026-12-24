@@ -11,9 +11,49 @@
 
 **▶ [Essayer le simulateur en ligne](https://rihem10.github.io/industrial-erp-edi-integration/)** : créez des bons de commande, provoquez des erreurs, corrigez et retraitez. Tout repart à zéro à chaque visite.
 
-![Moniteur EDI](documentation/images/monitor.png)
+![Suivi du flux dans le simulateur web](documentation/images/suivi_flux.png)
 
 > ⚠️ **Simulation pédagogique.** Aucun système SAP n'est installé ni configuré. Les messages XML reprennent les noms de segments et de champs d'ORDERS05, sans validation contre le schéma SAP officiel. Ce qui est simulé et ce qu'exigerait un vrai SAP : [`sap_vs_simulation.md`](documentation/sap_vs_simulation.md).
+
+### Simulateur + 3 études de cas SAP
+
+| Partie | Ce qu'elle montre |
+|---|---|
+| **Simulateur** (ce dépôt) | La logique complète du flux : messages ORDERS05, mapping, contrôle de stock, confirmations, erreurs, retraitement, 20 tests automatisés |
+| **[Étude de cas 1 – Paramétrage ALE/EDI](etudes-de-cas/01_dossier_parametrage_ale_edi.md)** | Ce qu'il faudrait paramétrer dans SAP S/4HANA : systèmes logiques, ports, sorties NEU / BA00, profils partenaires WE20, codes ORDE / ORDR, correspondances, script de recette |
+| **[Étude de cas 2 – Runbook des incidents IDoc](etudes-de-cas/02_runbook_incidents_idoc.md)** | Comment le support diagnostique, corrige et retraite 11 incidents types (statuts 02, 30, 56, 51, 64, doublons…) |
+| **[Étude de cas 3 – ABAP](etudes-de-cas/abap/README.md)** | Rapport ALV de supervision des IDocs en erreur et classe de règles de contrôle avec tests ABAP Unit (code illustratif, non exécuté) |
+
+Correspondance avec les activités d'un sujet « flux EDI ORDERS / ORDRSP » : [`etudes-de-cas/README.md`](etudes-de-cas/README.md).
+
+## Objectifs
+
+- Montrer comment un bon de commande du système A devient une commande client dans le système B, sans ressaisie.
+- Suivre une donnée à travers trois niveaux : donnée SAP, segment IDoc, écriture XML.
+- Détecter les erreurs avant de créer un document, puis les corriger et relancer le flux.
+- Documenter le tout comme sur un projet : spécification, mapping, plan de test, guide.
+
+## Démonstration en 5 minutes
+
+| Étape | Dans le simulateur web | Ce que l'on montre |
+|---|---|---|
+| 1 | **Accueil**, démo « Flux normal » | La chaîne complète et les statuts |
+| 2 | **Suivi du flux** | Chaque document, puis demandé contre confirmé |
+| 3 | **Mapping**, exemple « Conversion d'unité » | 3 BOX chez A deviennent 300 PC chez B |
+| 4 | **Accueil**, démo « Erreur et retraitement » | Une erreur 51, sa cause, sa correction |
+| 5 | **Tests**, « Exécuter les tests » | 20 résultats obtenus comparés aux résultats attendus |
+
+## Réalisé, simulé, possible avec un vrai SAP
+
+| Réalisé | Simulé | Possible avec un vrai SAP |
+|---|---|---|
+| Deux applications Python séparées, une base chacune | Les deux systèmes SAP et les deux sociétés | Créer le bon de commande dans ME21N |
+| Messages XML structurés sur ORDERS05 | Transport par dossiers ou en mémoire, sans tRFC | Paramétrer ports et profils partenaires (WE21, WE20) |
+| Contrôles, mapping, commande client, confirmation | Sorties NEU et BA00, profils partenaires | Valider les segments (WE60) et tester (WE19) |
+| Statuts, retraitement, renvoi corrigé | Disponibilité (stock moins réservé, plus un délai) | Suivre et retraiter de vrais IDocs (WE02, BD87) |
+| 20 tests automatisés, documentation | Codes `ERR-` et `WRN-`, propres au projet | Ajouter ORDCHG, DESADV, INVOIC |
+
+<!-- À COMPLÉTER par l'auteur si souhaité : formation, période du projet, contact, outils d'assistance utilisés (IA comprise). -->
 
 ---
 
@@ -27,8 +67,9 @@ cd industrial-erp-edi-integration
 
 python src/main.py scenarios          # 7 scénarios métier + ouverture du moniteur HTML
 python src/main.py demo               # un bon de commande suivi étape par étape
-python src/main.py                    # menu interactif (13 options)
-python tests/test_integration.py      # 14 tests + reports/test_report.md
+python src/main.py                    # menu interactif (14 options)
+python tests/test_integration.py      # 20 tests + reports/test_report.md
+node tests/test_web_engine.js         # mêmes 20 scénarios, moteur web
 ```
 
 ## Le flux
@@ -59,7 +100,7 @@ sequenceDiagram
 | Supervision | Statuts 30 / 03 / 64 / 53 / 51 / 56 / 68, historique, détail des erreurs, doublons, **retraitement** | WE02, EDIDS, BD87 |
 | Décisions métier | Qui traite une confirmation partielle, un rejet, un écart de prix, une date décalée ; quand une commande est « confirmée » | [Spécifications, 7.1 et 7.2](documentation/functional_specifications.md) |
 
-## Scénarios testés — 14 / 14
+## Scénarios testés : 20 / 20
 
 Les tests sont lancés automatiquement par GitHub à chaque envoi de code (Python 3.10 et 3.14) : voir le badge **tests** ci-dessus et l'onglet [Actions](https://github.com/Rihem10/industrial-erp-edi-integration/actions).
 
@@ -80,6 +121,12 @@ Les tests sont lancés automatiquement par GitHub à chaque envoi de code (Pytho
 | T12 | Retraitement interdit (53 ou 68) | Refus |
 | T13 | Date confirmée plus tardive que la date demandée | 53 + WRN-DAT-001 |
 | T14 | Reliquat (8 commandés, stock 5, réapprovisionnement en 21 jours) | 2 échéances : 5 maintenant + 3 plus tard, `CONFIRMED` |
+| T15 | Segment d'en-tête absent | 51 · ERR-STR-001 |
+| T16 | Client inconnu | 51 · ERR-PRT-002 |
+| T17 | Date de livraison passée | 51 · ERR-DAT-002 |
+| T18 | ORDRSP qui cite un bon de commande inexistant | 51 · ERR-PO-001 · bon de commande inchangé |
+| T19 | Échec technique puis retraitement | 51 · ERR-SYS-001 sans document partiel, puis 53 |
+| T20 | Erreur dans le message : correction à la source | Ancien message 68, nouveau 53, une seule commande client |
 
 Rapport : [`reports/test_report.md`](reports/test_report.md) · Traçabilité besoin → exigence → règle → test : [plan de test](documentation/test_plan.md).
 
@@ -100,17 +147,24 @@ Deux bases SQLite **séparées**, une par ERP : comme deux vrais systèmes, ERP 
 
 | Document | Contenu |
 |---|---|
-| [Spécifications fonctionnelles](documentation/functional_specifications.md) | AS-IS / TO-BE, données de référence, 18 règles de gestion, **décisions métier**, statuts, codes d'erreur |
+| [Spécifications fonctionnelles](documentation/functional_specifications.md) | AS-IS / TO-BE, données de référence, 19 règles de gestion, **décisions métier**, statuts, codes d'erreur |
 | [Flux de processus](documentation/process_flow.md) | Diagrammes de séquence, logigrammes, RACI |
 | [Mapping EDI](documentation/edi_mapping.xlsx) | Champ par champ : source, cible, règle, référence SAP ([CSV](documentation/edi_mapping.csv)) |
 | [Plan de test](documentation/test_plan.md) | Cas de test, matrice de traçabilité, stratégie d'erreurs |
 | [Architecture](documentation/architecture.md) | Composants, modèle de données, cycle de vie des messages |
 | [SAP réel ↔ simulation](documentation/sap_vs_simulation.md) | Correspondance objet par objet, paramétrage d'un vrai projet, **conformité du format ORDERS05** |
 | [Guide utilisateur](documentation/user_guide.md) | Installation, menu, procédure de support |
+| [Études de cas SAP](etudes-de-cas/README.md) | Paramétrage ALE/EDI, runbook des incidents IDoc, ABAP |
 
 ## Limites et évolutions
 
 Hors périmètre : modification de commande (ORDCHG), avis d'expédition (DESADV), facture (INVOIC), ORDRSP successives pour une même commande, ATP complet, validation XSD, sécurité du transport (AS2, SFTP).
+
+---
+
+## Notions à approfondir
+
+Sujets cités ou étudiés dans le projet, mais pas pratiqués sur un système SAP : paramétrage dans SAP GUI et Fiori, profils partenaires et ports réels, gestion des sorties (NACE, BRFplus), clés de confirmation et tolérances, ABAP et débogage d'IDocs, SAP Integration Suite, EDIFACT.
 
 ---
 

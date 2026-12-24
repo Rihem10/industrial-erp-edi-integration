@@ -78,8 +78,10 @@ flowchart LR
 | `src/error_management.py` | Numérotation DOCNUM, statuts, historique, détail des erreurs, détection des doublons | EDIDC, EDIDS |
 | `src/edi_transport.py` | Transfert outbox → inbox, aiguillage par type de message, **retraitement** | Port, profil partenaire WE20, **BD87** |
 | `src/monitor.py` | Tableau de bord HTML : indicateurs, messages, historiques, erreurs, contenu XML | WE02 / WE05 |
-| `src/main.py` | Menu interactif (13 options), démonstration, chargement des scénarios | Écran utilisateur (SAP GUI) |
-| `tests/test_integration.py` | 14 tests d'intégration automatisés (T1 à T14) + rapport Markdown, lancés aussi par GitHub Actions | Cahier de recette |
+| `src/main.py` | Menu interactif (14 options), démonstration, chargement des scénarios | Écran utilisateur (SAP GUI) |
+| `tests/test_integration.py` | 20 tests d'intégration automatisés (T1 à T20) + rapport Markdown, lancés aussi par GitHub Actions | Cahier de recette |
+| `docs/index.html` | Simulateur web : moteur JavaScript séparé de l'affichage, sans serveur ni dépendance | Démonstration |
+| `tests/test_web_engine.js` | Vérifie que le moteur web donne le résultat attendu pour les mêmes 20 scénarios | Cahier de recette |
 
 ---
 
@@ -112,7 +114,8 @@ industrial-erp-edi-integration/
 │   └── archive/ error/
 ├── reports/                      # test_report.md (versionné) + monitor.html (généré)
 ├── src/                          # 12 modules Python
-└── tests/                        # test_integration.py
+├── docs/index.html               # simulateur web autonome, publié par GitHub Pages
+└── tests/                        # test_integration.py (Python), test_web_engine.js (web)
 ```
 
 ---
@@ -123,7 +126,7 @@ industrial-erp-edi-integration/
 
 | Table | Contenu | Équivalent SAP |
 |---|---|---|
-| `suppliers` | Fournisseurs, numéro de compte chez le fournisseur, partenaire EDI | LFA1 (fiche fournisseur), champ EIKTO |
+| `suppliers` | Fournisseurs, numéro de compte chez le fournisseur, partenaire EDI | LFA1 (données générales) et LFM1 (achats), champ LFM1-EIKTO |
 | `materials` | Articles du client | MARA |
 | `purchase_orders` | En-têtes des bons de commande | EKKO |
 | `purchase_order_items` | Postes des bons de commande | EKPO |
@@ -263,7 +266,7 @@ stateDiagram-v2
 | Dans le simulateur | Dans un projet SAP S/4HANA réel |
 |---|---|
 | Fichiers XML dans des dossiers | IDocs transmis par port tRFC/fichier (WE21) ou via un middleware (SAP Integration Suite, PI/PO) |
-| Table `edi_partners` | Profils partenaires WE20 (types LI/KU, codes de traitement ORDE/ORDR) |
+| Table `edi_partners` | Profils partenaires WE20 (types LS/LI/KU, codes de traitement ORDE/ORDR) |
 | Relation fixe A ↔ B | Modèle de distribution BD64, systèmes logiques BD54 |
 | Message envoyé par une fonction | Détermination de message (NEU/BA00, média 6) via les conditions de sortie |
 | Contrôle de stock simple | ATP complet (stock, entrées planifiées, délais de réapprovisionnement) |

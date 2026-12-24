@@ -10,8 +10,9 @@ INSERT INTO customers (customer_id, name, city, blocked)
 VALUES ('100210', 'MECATECH Industries', 'Sousse', 0);
 
 -- Profil partenaire EDI (≈ WE20) : MECATECH envoie des ORDERS, code de traitement ORDE
+-- Type LS (système logique) : cohérent avec SNDPRT / SNDPRN des messages et avec un échange direct SAP -> SAP
 INSERT INTO edi_partners (partner_id, partner_type, customer_id, inbound_message_type, process_code, active)
-VALUES ('MECCLNT100', 'KU', '100210', 'ORDERS', 'ORDE', 1);
+VALUES ('MECCLNT100', 'LS', '100210', 'ORDERS', 'ORDE', 1);
 
 -- Conversion partenaire (≈ EDPAR) : le n° 100210 reçu de MECCLNT100 = client 100210
 INSERT INTO partner_mapping (sender_partner, external_number, customer_id)

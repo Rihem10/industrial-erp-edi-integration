@@ -22,6 +22,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 SRC_DIR = Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(SRC_DIR))
@@ -236,6 +237,92 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual([line["confirmed_qty"] for line in lines], [5, 3])
         self.assertEqual(customer_erp.get_purchase_order(po)["status"], "CONFIRMED")
         self.assertIn("WRN-DAT-001", error_codes("customer", customer_result["docnum"]))
+
+
+    # -- v1.3: rules that had no dedicated test, processing failure, correction at the source --
+
+    def test_T15_missing_mandatory_segment(self):
+        """T15 - Header segment E1EDK01 removed -> status 51, ERR-STR-001, no sales order"""
+        def remove_header(root):
+            idoc = root.find("IDOC")
+            idoc.remove(idoc.find("E1EDK01"))
+        send_order([("MEC-RLT-6205", 10)], mutate=remove_header)
+        result = process()[0]
+        self.assertEqual(result["status"], "51")
+        self.assertIn("ERR-STR-001", error_codes("supplier", result["docnum"]))
+        self.assertEqual(count_sales_orders(), 0)
+
+    def test_T16_unknown_customer(self):
+        """T16 - Sold-to number 999999 without customer mapping -> status 51, ERR-PRT-002"""
+        def unknown_sold_to(root):
+            for partner in root.findall("IDOC/E1EDKA1"):
+                if partner.findtext("PARVW") == "AG":
+                    partner.find("PARTN").text = "999999"
+        send_order([("MEC-RLT-6205", 10)], mutate=unknown_sold_to)
+        result = process()[0]
+        self.assertEqual(result["status"], "51")
+        self.assertIn("ERR-PRT-002", error_codes("supplier", result["docnum"]))
+        self.assertEqual(count_sales_orders(), 0)
+
+    def test_T17_delivery_date_in_the_past(self):
+        """T17 - Delivery date in the past -> status 51, ERR-DAT-002, no sales order"""
+        yesterday = (date.today() - timedelta(days=1)).strftime("%Y%m%d")
+        send_order([("MEC-RLT-6205", 10)],
+                   mutate=lambda root: setattr(root.find("IDOC/E1EDP01/E1EDP20/EDATU"), "text", yesterday))
+        result = process()[0]
+        self.assertEqual(result["status"], "51")
+        self.assertIn("ERR-DAT-002", error_codes("supplier", result["docnum"]))
+        self.assertEqual(count_sales_orders(), 0)
+
+    def test_T18_ordrsp_unknown_purchase_order(self):
+        """T18 - ORDRSP refers to an unknown purchase order -> status 51, ERR-PO-001, PO still SENT"""
+        po = send_order([("MEC-RLT-6205", 10)])
+        process()
+        ordrsp_file = next(OUTBOX_DIR.glob("ORDRSP_*.xml"))
+        tree = ET.parse(ordrsp_file)
+        for reference in tree.getroot().findall("IDOC/E1EDK02"):
+            if reference.findtext("QUALF") == "001":
+                reference.find("BELNR").text = "4599999999"
+        tree.write(ordrsp_file, encoding="utf-8", xml_declaration=True)
+        edi_transport.transfer_messages()
+        result = process()[0]
+        self.assertEqual(result["status"], "51")
+        self.assertIn("ERR-PO-001", error_codes("customer", result["docnum"]))
+        self.assertEqual(customer_erp.get_purchase_order(po)["status"], "SENT")
+        self.assertEqual(customer_erp.get_confirmations(po), [])
+
+    def test_T19_processing_failure_rollback(self):
+        """T19 - Technical failure while posting -> 51 ERR-SYS-001, nothing saved, then reprocessed to 53"""
+        send_order([("MEC-RLT-6205", 10)])
+        with mock.patch.object(supplier_erp, "send_ordrsp", side_effect=RuntimeError("simulated failure")):
+            failed = process()[0]
+        self.assertEqual(failed["status"], "51")
+        self.assertIn("ERR-SYS-001", error_codes("supplier", failed["docnum"]))
+        self.assertEqual(count_sales_orders(), 0)                   # rolled back: no half document
+        with transaction("supplier") as connection:
+            reserved = connection.execute("SELECT SUM(reserved_qty) FROM materials").fetchone()[0]
+        self.assertEqual(reserved, 0)                               # stock reservation rolled back too
+
+        retried = edi_transport.reprocess_message("supplier", failed["docnum"])
+        self.assertEqual(retried["status"], "53")
+        self.assertEqual(count_sales_orders(), 1)
+
+    def test_T20_correct_at_source_and_resend(self):
+        """T20 - Quantity 0: reprocessing fails again; corrected ORDERS sent -> old 68, new 53, one sales order"""
+        po = send_order([("MEC-RLT-6205", 10)],
+                        mutate=lambda root: setattr(root.find("IDOC/E1EDP01/MENGE"), "text", "0"))
+        refused = process()[0]
+        self.assertEqual(edi_transport.reprocess_message("supplier", refused["docnum"])["status"], "51")
+
+        new_message = edi_transport.correct_and_resend(refused["docnum"])
+        edi_transport.transfer_messages()
+        supplier_result, _ = round_trip()
+        self.assertEqual(supplier_result["status"], "53")
+        self.assertNotIn(new_message["docnum"], refused["file"])    # a NEW message was sent
+        self.assertEqual(count_sales_orders(), 1)
+        self.assertEqual(customer_erp.get_purchase_order(po)["status"], "CONFIRMED")
+        with self.assertRaises(edi_transport.ReprocessingError):    # the old one is closed (68)
+            edi_transport.reprocess_message("supplier", refused["docnum"])
 
 
 # ---------------------------------------------------------------------

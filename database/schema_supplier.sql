@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS materials (
 -- Partenaires EDI autorisés  (SAP : profil partenaire, transaction WE20)
 CREATE TABLE IF NOT EXISTS edi_partners (
     partner_id            TEXT PRIMARY KEY,               -- système logique émetteur, ex. MECCLNT100
-    partner_type          TEXT NOT NULL CHECK (partner_type IN ('KU', 'LI')),   -- KU = client, LI = fournisseur
+    partner_type          TEXT NOT NULL CHECK (partner_type IN ('LS', 'KU', 'LI')),   -- LS = système logique, KU = client, LI = fournisseur
     customer_id           TEXT REFERENCES customers (customer_id),
     inbound_message_type  TEXT NOT NULL DEFAULT 'ORDERS',
     process_code          TEXT NOT NULL DEFAULT 'ORDE',   -- code de traitement entrant

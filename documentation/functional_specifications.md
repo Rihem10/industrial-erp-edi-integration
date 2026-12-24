@@ -5,10 +5,10 @@
 |---|---|
 | Projet | `industrial-erp-edi-integration` |
 | Document | Spécifications fonctionnelles (SFG) |
-| Version | 1.2 |
-| Statut | Validé pour réalisation |
+| Version | 1.3 |
+| Statut | Rédigé pour le projet pédagogique, sans validation par un client |
 | Auteur | Rihem Ben Othmen |
-| Date | 19/12/2026 |
+| Date | 24/12/2026 |
 | Modules SAP de référence | MM (Achats), SD (Ventes), ALE/EDI (IDocs) |
 
 > ⚠️ **Avertissement — Périmètre pédagogique**
@@ -30,6 +30,8 @@ Les deux entreprises disposent chacune de leur propre ERP :
 |---|---|---|---|
 | Client | MECATECH Industries | **ERP A** | Procure-to-Pay (SAP MM) |
 | Fournisseur | INDUSPARTS Distribution | **ERP B** | Order-to-Cash (SAP SD) |
+
+> **Sens du mot « intersociétés » ici :** deux sociétés, chacune avec son propre système, échangent une commande d'achat et une commande client. Le projet ne traite pas le processus interne SAP où deux sociétés partagent le même système (commande de transfert, facturation intersociétés).
 
 ### 1.2 Situation actuelle (AS-IS)
 
@@ -81,7 +83,7 @@ Mise en place d'un **flux EDI automatisé** de bout en bout :
 | Mapping | Conversion des partenaires, des codes articles, des unités, des dates, contrôle des prix |
 | ERP B (SD) | Réception ORDERS, contrôles métier, contrôle de disponibilité simplifié, création de la commande client, émission ORDRSP |
 | Supervision | Moniteur des messages inspiré de WE02, journal d'erreurs, retraitement inspiré de BD87 |
-| Tests | 9 scénarios d'intégration automatisés et rapport de test |
+| Tests | 20 scénarios automatisés, exécutés en Python et dans le simulateur web |
 
 ### 2.2 Exclus
 
@@ -118,7 +120,7 @@ Mise en place d'un **flux EDI automatisé** de bout en bout :
 | Numéro de compte de MECATECH chez le fournisseur | Stocké sur la fiche fournisseur 300045 : **100210** | — |
 | Système logique (identifiant EDI) | `MECCLNT100` | `INDCLNT200` |
 
-> **Lien SAP :** dans SAP MM, le champ « Notre numéro de compte chez le fournisseur » (EIKTO) de la fiche fournisseur est transmis dans l'IDoc. Côté SD, l'identification du client peut s'appuyer sur ce numéro ou sur une table de conversion des partenaires (EDPAR).
+> **Lien SAP :** dans SAP MM, le champ « Notre numéro de compte chez le fournisseur » (EIKTO, vue achats LFM1) de la fiche fournisseur est transmis dans l'IDoc. Côté SD, l'identification du client peut s'appuyer sur ce numéro ou sur une table de conversion des partenaires (EDPAR).
 
 ### 4.2 Articles et table de correspondance
 
@@ -253,9 +255,9 @@ Les articles **en gras** servent volontairement aux scénarios de test : stock p
 | RG-14 | Statut de la commande : tous les postes confirmés → `CONFIRMED` ; tous rejetés → `REJECTED` ; sinon `PARTIALLY_CONFIRMED` | — |
 | RG-15 | Un ORDRSP doit référencer un bon de commande existant dans ERP A | Statut 51 — ERR-PO-001 |
 | RG-16 | Un message est contrôlé **entièrement** avant la création de tout document : aucune commande partielle n'est créée en cas d'erreur | — |
-
 | RG-17 | Une date confirmée postérieure à la date demandée est acceptée et enregistrée, mais signalée à l'acheteur | WRN-DAT-001 (pas de blocage) |
 | RG-18 | Stock insuffisant **avec réapprovisionnement planifié** → 1ʳᵉ échéance : quantité disponible à la date normale ; 2ᵉ échéance : **reliquat** à aujourd'hui + délai de réapprovisionnement (deux segments `E1EDP20` dans l'ORDRSP). Seule la 1ʳᵉ échéance réserve du stock | Poste `CONFIRMED` (en deux livraisons) + WRN-DAT-001 si la 2ᵉ date dépasse la date demandée |
+| RG-19 | Une erreur **contenue dans le message** (quantité, date, émetteur) se corrige chez l'émetteur : le message refusé est clôturé (68) et ERP A envoie un nouvel ORDERS avec un nouveau DOCNUM. Une **donnée manquante chez le destinataire** se corrige chez lui, puis le même message est retraité | Retraitement refusé après clôture |
 
 > **Lien SAP (RG-16) :** dans SAP, un IDoc entrant en erreur au statut 51 ne crée aucun document applicatif. Après correction des données de base, il est retraité dans BD87 et passe au statut 53.
 
@@ -298,7 +300,7 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | 53 | Entrant | Document applicatif créé avec succès | Non (terminé) |
 | 51 | Entrant | Erreur applicative (données ou règle de gestion) | **Oui** |
 | 56 | Entrant | Erreur de partenaire (émetteur inconnu) | Oui, après création du partenaire |
-| 68 | Entrant | Erreur sans traitement ultérieur (doublon) | **Non** |
+| 68 | Entrant | Erreur sans traitement ultérieur (doublon, ou message remplacé par un ORDERS corrigé) | **Non** |
 
 ### 8.2 Statuts des documents
 
@@ -323,8 +325,11 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | ERR-DAT-002 | Date de livraison dans le passé | 51 | Corriger le bon de commande, renvoyer |
 | ERR-DUP-001 | Message déjà reçu (DOCNUM en double) | 68 | Aucune : message ignoré |
 | ERR-PO-001 | ORDRSP faisant référence à un bon de commande inconnu | 51 | Analyser le rapprochement |
+| ERR-SYS-001 | Échec technique pendant l'enregistrement ; toutes les écritures sont annulées | 51 | Vérifier la cause technique, puis retraiter |
 | WRN-PRC-001 | Écart de prix entre le bon de commande et la confirmation | Avertissement | Contrôle par l'acheteur |
 | WRN-DAT-001 | Date confirmée postérieure à la date demandée | Avertissement | Replanification par l'acheteur et la production |
+
+> Les codes `ERR-` et `WRN-` appartiennent au simulateur. Ce ne sont **pas** des numéros de message SAP.
 
 ---
 
@@ -346,6 +351,22 @@ Le système applique les règles ; **les décisions restent humaines**. Pour cha
 | T12 | Retraitement interdit | Retraitement d'un message 53, puis 68 | Refus dans les deux cas |
 | T13 | Date confirmée plus tardive | Livraison demandée pour le lendemain (délai fournisseur : 3 jours) | ORDRSP au statut 53 + WRN-DAT-001, bon de commande `CONFIRMED` |
 | T14 | Reliquat en deuxième échéance | MEC-MOT-075 × 8 PC (stock 5, réapprovisionnement 21 jours) | Deux échéances 5 + 3, deux lignes de confirmation, bon de commande `CONFIRMED` + WRN-DAT-001 |
+| T15 | Segment obligatoire absent | `E1EDK01` supprimé du message | Statut 51, ERR-STR-001, aucune commande client |
+| T16 | Client inconnu | Donneur d'ordre `999999` | Statut 51, ERR-PRT-002, aucune commande client |
+| T17 | Date passée | Livraison demandée la veille | Statut 51, ERR-DAT-002, aucune commande client |
+| T18 | Confirmation non rattachée | ORDRSP qui cite un bon de commande inexistant | ORDRSP au statut 51, ERR-PO-001, bon de commande inchangé (`SENT`) |
+| T19 | Échec technique pendant l'enregistrement | Interruption simulée, puis retraitement | 51, ERR-SYS-001, aucune écriture conservée ; puis 53 avec une seule commande client |
+| T20 | Correction à la source | T6, retraitement, puis nouvel ORDERS corrigé | Retraitement : encore 51. Ancien message 68, nouveau message 53, une seule commande client |
+
+---
+
+### 10.1 Trois niveaux à ne pas confondre
+
+| Niveau | Exemple | Où il existe |
+|---|---|---|
+| Donnée SAP | `EKPO-MENGE` = 3 | Table du système A |
+| Segment IDoc | `E1EDP01`, champ `MENGE` = 3 | Structure standard de l'IDoc ORDERS05 |
+| Écriture XML | `<MENGE>3</MENGE>` | Fichier du simulateur. Un port XML ou un middleware peut faire de même ; un échange tRFC direct entre deux SAP n'utilise pas de fichier XML |
 
 ---
 

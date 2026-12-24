@@ -239,6 +239,22 @@ def send_purchase_order(po_number: str) -> dict:
     return {"docnum": docnum, "file_path": file_path}
 
 
+def resend_purchase_order(po_number: str) -> dict:
+    """
+    Send a NEW ORDERS for a purchase order whose first message was refused by the supplier.
+
+    SAP equivalent: repeat the output NEU of the purchase order (new IDoc, new DOCNUM).
+    Only allowed while no confirmation has been received. Call it through
+    edi_transport.correct_and_resend(), which first closes the refused message:
+    otherwise the supplier could create two sales orders.
+    """
+    purchase_order = get_purchase_order(po_number)
+    if purchase_order is None or purchase_order["status"] != "SENT":
+        raise PurchaseOrderError(f"Purchase order {po_number} cannot be sent again (status must be SENT).")
+    update_po_status(po_number, "CREATED")
+    return send_purchase_order(po_number)
+
+
 def _item_status(ordered_qty: float, confirmed_qty: float) -> str:
     if confirmed_qty >= ordered_qty:
         return "CONFIRMED"

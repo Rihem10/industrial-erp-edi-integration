@@ -113,3 +113,30 @@ def reprocess_message(system: str, docnum: str) -> dict:
     result = INBOUND_HANDLERS[message["message_type"]](inbox_file, docnum=docnum)
     result["retry_count"] = retry
     return result
+
+
+def correct_and_resend(docnum: str) -> dict:
+    """
+    Rule RG-19: the error comes from the SENDER (quantity, date, sender identification).
+
+    Reprocessing the same message would fail again, because its content is wrong.
+    So the refused ORDERS is closed (status 68, kept for the audit trail) and
+    ERP A sends a new ORDERS with a new DOCNUM, built from the purchase order.
+
+    :param docnum: DOCNUM of the refused ORDERS in the SUPPLIER system
+    :return: dict of the new outbound message (docnum, file_path)
+    """
+    with transaction("supplier") as connection:
+        message = error_management.get_message(connection, docnum)
+        if message is None or message["message_type"] != "ORDERS" or message["direction"] != "INBOUND":
+            raise ReprocessingError(f"Inbound ORDERS {docnum} not found.")
+        if message["current_status"] not in REPROCESSABLE_STATUSES:
+            raise ReprocessingError(
+                f"Message {docnum} has status {message['current_status']}: nothing to correct."
+            )
+        po_number = message["reference_number"]
+        if customer_erp.get_purchase_order(po_number) is None:
+            raise ReprocessingError(f"Purchase order {po_number} not found in ERP A.")
+        error_management.resolve_errors(connection, docnum)
+        error_management.set_status(connection, docnum, "68", "Closed: replaced by a corrected ORDERS")
+    return customer_erp.resend_purchase_order(po_number)

@@ -1,4 +1,4 @@
-# Continuous integration: runs the 13+ integration tests on every push and pull request.
+# Continuous integration: runs the 20 integration tests (Python and web engine) on every push and pull request.
 # Result shown as the "tests" badge in the README and in the Actions tab.
 name: tests
 
@@ -33,3 +33,12 @@ jobs:
         with:
           name: test-report-python-${{ matrix.python-version }}
           path: reports/test_report.md
+
+  web-engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Run the 20 scenarios on the web simulator engine
+        run: node tests/test_web_engine.js
