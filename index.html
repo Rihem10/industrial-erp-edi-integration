@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux EDI ORDERS / ORDRSP : simulateur SAP MM et SD</title>
+<meta name="description" content="Simulation pédagogique d’un flux EDI entre deux sociétés : bon de commande, ORDERS05, commande client et confirmation ORDRSP. Suivi, mapping, paramétrage illustratif et tests exécutables. Aucun système SAP connecté.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eef0,#10181c);--card:light-dark(#ffffff,#172227);--sunk:light-dark(#f2f5f6,#131c21);--hover:light-dark(#f4f7f8,#1d2a30);
+--ink:light-dark(#12262e,#e8eef0);--ink2:light-dark(#354a53,#c1cdd2);--soft:light-dark(#52666f,#8f9caa);--line:light-dark(#d5dee1,#2a383f);--line2:light-dark(#b3c1c7,#40525a);
+--a:light-dark(#0a5c99,#6db8ee);--edi:light-dark(#0f6e63,#4fcbb9);--b:light-dark(#8e2f63,#ee94c1);
+--ok:light-dark(#15803d,#4ade80);--err:light-dark(#b91c1c,#f87171);--warn:light-dark(#a34a06,#fbbf24);--info:light-dark(#1d4ed8,#7aa2ff);--grey:light-dark(#64748b,#94a3b8);
+--btn:light-dark(#0a5c99,#6db8ee);--btn-ink:light-dark(#ffffff,#0c171c);
+--shadow:none;--shadow2:none;--r:4px;--disp:"Barlow Condensed","Arial Narrow",sans-serif;
+--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;padding-bottom:var(--coach-h,0px);font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.25;letter-spacing:-.005em}
+button,select,input{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--a) 22%,transparent)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);font-weight:500;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;box-shadow:var(--shadow)}
+.btn:hover{background:var(--hover);border-color:var(--soft)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.p{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+.btn.p:hover{background:color-mix(in srgb,var(--btn) 86%,var(--a))}
+.btn.s{min-height:32px;padding:0 11px;font-size:13px}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--soft)}.btn.ghost:hover{color:var(--ink);background:var(--sunk)}
+.btn svg{width:14px;height:14px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.eyebrow{font-size:13px;color:var(--soft)}
+.muted{color:var(--soft)}
+/* status pills: tinted, readable */
+.bd{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;line-height:1;padding:4px 8px 4px 4px;border-radius:6px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 22%,transparent)}
+.bd i{font:600 11px var(--mono);font-style:normal;color:var(--card);background:var(--c);border-radius:4px;padding:2px 5px}
+.s53,.s03{--c:var(--ok)}.s30,.s64{--c:var(--info)}.s51,.s56{--c:var(--err)}.s68{--c:var(--grey)}
+.ds{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink2)}
+.ds::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c,var(--grey))}
+.CONFIRMED{--c:var(--ok)}.PARTIALLY_CONFIRMED{--c:var(--warn)}.REJECTED{--c:var(--err)}.SENT{--c:var(--info)}.CREATED,.OPEN{--c:var(--grey)}
+/* guided-demo highlight */
+.zone{transition:box-shadow .3s,border-color .3s;scroll-margin-top:16px}
+.zone.focus{border-color:var(--edi)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--edi) 22%,transparent),var(--shadow)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--edi) 40%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.zone.focus.ping{animation:pulse 1s ease-out 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<style>
+.shell{background:#0f172a;color:#e6ebf1;border-bottom:1px solid #1e293b}
+.shell .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:32px;height:32px;border-radius:8px;background:#1e293b;border:1px solid #334155;display:grid;place-items:center;flex:none}
+.shell h1{font-size:15px;font-weight:600}
+.shell .sub{font-size:12.5px;color:#94a3b8}
+.shell .sep{width:1px;height:22px;background:#334155}
+.badge{font:500 11px var(--mono);color:#94a3b8;border:1px solid #334155;border-radius:4px;padding:2px 6px}
+.seg{margin-left:auto;display:flex;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;color:#cbd5e1;font-weight:500;font-size:13px;padding:6px 14px;border-radius:6px;cursor:pointer;min-height:32px}
+.seg button[aria-pressed=true]{background:#e6ebf1;color:#0f172a}
+.shell .btn{background:transparent;color:#e6ebf1;border-color:#334155;box-shadow:none}
+.shell .btn:hover{background:#1e293b;border-color:#475569}
+@media(max-width:640px){.shell .sep,.badge,.shell .sub{display:none}}
+</style>
+<style>
+.skip{position:absolute;left:-999px;top:0;z-index:70;background:var(--card);color:var(--ink);padding:10px 16px;border-radius:0 0 8px 0}
+.skip:focus{left:0}
+.tabs{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs .wrap::-webkit-scrollbar{display:none}
+.tabs a{flex:none;color:var(--ink2);text-decoration:none;font-size:13.5px;font-weight:500;padding:13px 11px 11px;border-bottom:2px solid transparent}
+.tabs a:hover{color:var(--ink);border-bottom-color:var(--line2)}
+.tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--edi)}
+.tabs a:focus-visible{outline-offset:-3px}
+[id]{scroll-margin-top:64px}
+.sec a:not(.case){color:var(--a);text-underline-offset:3px}
+.sec{margin-top:56px}
+.sec>.h{max-width:78ch;margin-bottom:16px}
+.sec>.h h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.sec>.h p{color:var(--ink2);font-size:14.5px;margin-top:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pad{padding:18px}
+.pad h3{font-size:15.5px;font-weight:600;margin-bottom:8px}
+.pad p,.pad li{font-size:14px;color:var(--ink2)}
+.pad p+p,.pad ul+p{margin-top:10px}
+.pad ul,.pad ol{margin:0;padding-left:18px;display:grid;gap:6px 28px}
+.sim{display:inline-block;font-size:12px;font-weight:500;color:var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:6px;padding:3px 8px}
+.note{font-size:13.5px;color:var(--ink2);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:14px;max-width:none}
+.note b{color:var(--ink)}
+.gt{width:100%;border-collapse:collapse;font-size:13.5px}
+.gt th{text-align:left;font-weight:500;font-size:12.5px;color:var(--soft);background:var(--sunk);border-bottom:1px solid var(--line);padding:10px 14px;vertical-align:bottom}
+.gt td,.gt tbody th{border-bottom:1px solid var(--line);padding:11px 14px;vertical-align:top;color:var(--ink2)}
+.gt tbody th{background:none;color:var(--ink);font-weight:600;font-size:13.5px}
+.gt tr:last-child>*{border-bottom:0}
+.gt code{font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.gt small{display:block;font-size:12.5px;color:var(--soft);font-weight:400;margin-top:2px}
+.box{overflow:hidden}
+details.box>summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:14.5px}
+details.box[open]>summary{border-bottom:1px solid var(--line)}
+@media(max-width:860px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}
+.gt.rs thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.gt.rs,.gt.rs tbody,.gt.rs tr,.gt.rs td,.gt.rs tbody th{display:block;width:auto}
+.gt.rs tr{padding:12px 14px;border-bottom:1px solid var(--line)}.gt.rs tr:last-child{border-bottom:0}
+.gt.rs td,.gt.rs tbody th{border:0;padding:3px 0}
+.gt.rs td[data-l]{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px}
+.gt.rs td[data-l]::before{content:attr(data-l);font-size:12.5px;color:var(--soft)}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#accueil"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" aria-hidden="true"><rect x="1" y="1" width="9" height="20" fill="var(--a)"/><rect x="24" y="1" width="9" height="20" fill="var(--b)"/><path d="M11 8h11M23 14H12" stroke="var(--edi)" stroke-width="2"/></svg><span>Flux EDI ORDERS / ORDRSP</span></a>
+  <a class="gh" href="https://github.com/Rihem10/industrial-erp-edi-integration">Code sur GitHub</a>
+</div><nav class="wrap" aria-label="Pages"><div id="tabs"><a href="#accueil">Accueil</a><a href="#contexte">Contexte</a><a href="#simulateur">Simulateur</a><a href="#suivi">Suivi du flux</a><a href="#moniteur">Moniteur</a><a href="#mapping">Mapping</a><a href="#parametrage">Paramétrage</a><a href="#tests">Tests</a><a href="#competences">Compétences</a><a href="#limites">Réel et simulé</a><a href="#etudes">Études de cas</a></div></nav></header>
+<main id="contenu" tabindex="-1">
+<div class="view" id="accueil" data-title="Accueil">
+
+<style>
+.intro{padding-top:40px;padding-bottom:8px}
+.intro .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center}
+.intro h2{font-size:clamp(26px,3.2vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin-top:10px}
+.intro .lead>div>p.txt{margin-top:14px;color:var(--ink2);font-size:16px;max-width:56ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.facts span{font-size:12.5px;color:var(--ink2);padding:4px 10px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.sectitle{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:36px;flex-wrap:wrap}
+.sectitle h2{font-size:17px;font-weight:600}
+.sectitle p{font-size:13.5px;color:var(--soft)}
+.demos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.demo{text-align:left;padding:16px 16px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .15s,box-shadow .15s}
+.demo:hover{border-color:var(--line2);box-shadow:var(--shadow2)}
+.demo[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.demo .n{display:flex;justify-content:space-between;align-items:center}
+.demo .n b{font:600 12px var(--mono);color:var(--soft)}
+.demo .n small{font-size:12px;color:var(--soft)}
+.demo h3{font-size:15px;font-weight:600}
+.demo p{font-size:13px;color:var(--ink2);line-height:1.5}
+.demo .tag{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font:500 11.5px var(--mono);color:var(--soft)}
+.demo .go{position:absolute;right:14px;bottom:12px;color:var(--soft);transition:transform .15s,color .15s}
+.demo:hover .go{transform:translateX(3px);color:var(--ink)}
+.freehelp{display:none;margin-top:12px;padding:14px 16px;gap:8px;flex-wrap:wrap;align-items:center}
+.freehelp span{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px;padding-right:12px}
+.freehelp span b{font:600 11px var(--mono);width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:var(--sunk);border:1px solid var(--line);color:var(--ink)}
+body.free .demos,body.free .sectitle.g{display:none}body.free .freehelp{display:flex}
+@media(max-width:1060px){.demos{grid-template-columns:repeat(2,minmax(0,1fr))}.intro .lead{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.demos{grid-template-columns:minmax(0,1fr)}.wrap{padding:0 16px}}
+</style>
+<section class="wrap hero" aria-labelledby="hIntro">
+  <h1 id="hIntro">Une commande passe du système A au système B, sans aucune ressaisie</h1>
+  <p class="lead">MECATECH achète, INDUSPARTS vend. Suivez la même commande : elle part en ORDERS, devient une commande client, puis revient confirmée en ORDRSP.</p>
+  <div class="xch" id="xch"></div>
+  <div class="xbar"><button class="btn p" type="button" id="heroDemo">Lancer la démo guidée</button><button class="btn" type="button" id="heroPlay">Rejouer l’échange</button><p id="xmsg" role="status"></p></div>
+  <p class="truth"><b>Simulation pédagogique.</b> Aucun système SAP n’est connecté. Les sociétés et les données sont fictives, la logique suit celle de deux SAP S/4HANA.</p>
+</section>
+<section class="wrap sec" aria-labelledby="hDemos">
+  <div class="h"><h2 id="hDemos">Quatre démos guidées</h2><p>Chaque démo avance étape par étape et explique ce qui se passe.</p></div>
+  <div class="demos" id="demos"></div>
+</section>
+</div>
+<div class="view" data-title="Contexte">
+<section class="wrap sec first" id="contexte" aria-labelledby="hCtx"><div class="h"><h1 id="hCtx">Contexte du projet</h1><p>MECATECH achète des composants à INDUSPARTS. Chaque société a son propre système. Ouvrez un titre pour lire le détail.</p></div>
+<details class="more" open><summary><h2>Le problème métier</h2><span>Des commandes ressaisies à la main</span></summary><div class="in"><p>MECATECH envoie ses bons de commande par e-mail. INDUSPARTS les ressaisit, puis confirme par téléphone.</p><p>Conséquences :</p><ul><li>erreurs de code article et de quantité</li><li>dates confirmées absentes du système de l’acheteur</li><li>planification faite sur des dates fausses</li></ul></div></details>
+<details class="more"><summary><h2>La solution simulée</h2><span>Un échange automatique entre les deux systèmes</span></summary><div class="in"><ol><li>Le bon de commande du système A part en ORDERS.</li><li>Le système B contrôle le message et crée la commande client.</li><li>B renvoie un ORDRSP avec les quantités et les dates confirmées.</li><li>A met à jour son bon de commande.</li></ol><p>Un message faux est bloqué avant toute création de document, puis corrigé et relancé.</p></div></details>
+<details class="more"><summary><h2>Ma contribution</h2><span>Analyse, mapping, simulateur, tests, documentation</span></summary><div class="in"><ul><li>Analyse du processus actuel et cible, 19 règles de gestion</li><li>Mapping champ par champ entre bon de commande, IDoc et commande client</li><li>Simulateur en Python et version web</li><li>20 scénarios de test, spécification et guide utilisateur</li></ul><p>Projet personnel de Rihem Ben Othmen, hors entreprise.</p></div></details>
+</section>
+</div>
+<div class="view" id="simulateur" data-title="Simulateur">
+<section class="wrap pagehead" aria-labelledby="hSim">
+  <div><h1 id="hSim">Simulateur</h1><p>Créez une commande dans A, envoyez-la, puis lancez le cycle EDI. Un exemple est déjà chargé.</p></div>
+  <div class="tools"><label>Démo guidée <select id="demoSel"><option value="">Choisir</option></select></label><button class="btn" id="bScen" type="button">Charger 8 scénarios</button><button class="btn" id="bReset" type="button">Tout effacer</button></div>
+</section>
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,1.1fr);gap:16px;align-items:start;margin-top:16px}
+.col{padding:0;overflow:hidden}
+.col .hd{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--card)}
+.col .ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:600 12px var(--mono);color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 25%,transparent);flex:none}
+.col.a{--c:var(--a)}.col.e{--c:var(--edi)}.col.b{--c:var(--b)}
+.col .hd .eyebrow{font-size:10.5px}
+.col h2{font-size:16px;font-weight:600}
+.col .bdy{padding:4px 18px 18px}
+.col h3{font-size:12px;margin:20px 0 8px;color:var(--soft);font-weight:600;;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.col h3 em{font:500 11.5px var(--mono);font-style:normal;text-transform:none;letter-spacing:0;color:var(--soft);background:var(--sunk);border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) 76px 84px auto;gap:8px;align-items:end}
+.form label{display:grid;gap:5px;font-size:12px;font-weight:500;color:var(--ink2)}
+.form select,.form input{min-height:38px;border-radius:8px;border:1px solid var(--line2);background:var(--card);padding:0 10px;font-size:15px;box-shadow:var(--shadow)}
+.form select:focus,.form input:focus{border-color:var(--a);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 18%,transparent)}
+.pending{margin:10px 0;padding:0;list-style:none;display:grid;gap:6px}
+.pending li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
+.pending button{border:0;background:none;color:var(--err);font-size:12.5px;font-weight:500;cursor:pointer;min-height:30px}
+.msg{font-size:13px;margin-top:8px;min-height:1.4em;color:var(--ink2)}
+.msg.err{color:var(--err)}
+.po{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--card);overflow:hidden}
+.po .top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.po .num{font:600 13px var(--mono)}
+.po table{width:100%;border-collapse:collapse;font-size:13px}
+.po td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+.po tr:first-child td{border-top:0}
+.po td:first-child{color:var(--soft);width:36px;font-family:var(--mono);font-size:12px;padding-right:0}
+.po td:last-child{text-align:right}
+.po .send{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.po .send select{min-height:32px;border-radius:7px;border:1px solid var(--line2);background:var(--card);font-size:13px;padding:0 8px;flex:1}
+.conf{color:var(--soft);font-size:12.5px}
+.conf b{color:var(--ink);font-weight:600}
+.empty{color:var(--soft);font-size:13px}
+.port{background:var(--sunk);border:1px dashed var(--line2);border-radius:8px;padding:10px;min-height:48px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.file{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--mono);background:var(--card);border:1px solid var(--line2);color:var(--ink2);border-radius:6px;padding:4px 8px;box-shadow:var(--shadow)}
+.file::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--edi)}
+.ebtn{display:grid;gap:8px;margin-top:16px}
+.log{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto;display:grid;gap:10px}
+.log li{font-size:13px;color:var(--ink2);padding-left:14px;position:relative;line-height:1.45}
+.log li:not(.empty)::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--info)}
+.log li.ok::before{background:var(--ok)}.log li.error::before{background:var(--err)}.log li.warn::before{background:var(--warn)}
+.log small{display:block;color:var(--soft);font:500 11px var(--mono)}
+.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th{text-align:left;color:var(--soft);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);padding:6px 6px}
+.tb td{border-bottom:1px solid var(--line);padding:7px 6px}
+.tb td:first-child{font-family:var(--mono);font-size:12px}
+.tb .n{text-align:right;font-family:var(--mono);font-size:12.5px}
+.tb tr.low td.n:nth-child(2){color:var(--warn);font-weight:600}.tb tr.zero td.n:nth-child(2){color:var(--err);font-weight:600}
+.missing{background:color-mix(in srgb,var(--warn) 8%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:8px;padding:10px 12px;font-size:13px;margin-top:16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;color:var(--ink2)}
+.missing b{color:var(--ink);font-family:var(--mono);font-size:12.5px;font-weight:600}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.col.b{grid-column:1/-1}}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form label:first-child{grid-column:1/-1}.flow .row{grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr)}.arr{width:36px}.flow{padding:14px}.node{padding:10px 8px}.node b{font-size:12.5px}}
+</style>
+<div class="wrap cols">
+  <section class="card col a zone" id="zA" aria-labelledby="hA">
+    <div class="hd"><div class="ic" aria-hidden="true">A</div><div><p class="eyebrow">ERP client · logique SAP MM</p><h2 id="hA">MECATECH Industries</h2></div></div>
+    <div class="bdy">
+      <h3>Nouveau bon de commande <em>≈ ME21N</em></h3>
+      <div class="form">
+        <label>Article<select id="fMat"></select></label>
+        <label>Quantité<input id="fQty" type="number" min="1" step="1" value="10"></label>
+        <label>Délai (jours)<input id="fDays" type="number" min="0" step="1" value="14"></label>
+        <button class="btn" id="bAdd" type="button">Ajouter</button>
+      </div>
+      <ul class="pending" id="pending"></ul>
+      <button class="btn p" id="bCreate" type="button" disabled>Créer le bon de commande</button>
+      <p class="msg" id="msgA" aria-live="polite"></p>
+      <h3>Bons de commande <em>≈ ME23N</em></h3>
+      <div id="pos"></div>
+    </div>
+  </section>
+
+  <section class="card col e zone" id="zE" aria-labelledby="hE">
+    <div class="hd"><div class="ic" aria-hidden="true">EDI</div><div><p class="eyebrow">Couche d’échange · ports simulés</p><h2 id="hE">Transport des messages</h2></div></div>
+    <div class="bdy">
+      <h3>Outbox <em>à transmettre</em></h3>
+      <div class="port" id="outbox"></div>
+      <h3>Inbox <em>à traiter</em></h3>
+      <div class="port" id="inbox"></div>
+      <div class="ebtn">
+        <button class="btn p" id="bCycle" type="button"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4L13 8z"/></svg>Lancer le cycle EDI</button>
+        <button class="btn s" id="bTransfer" type="button">Étape 1 · Transmettre outbox → inbox</button>
+        <button class="btn s" id="bProcess" type="button">Étape 2 · Traiter l’inbox</button>
+      </div>
+      <details class="more flat"><summary><h3>Journal d’activité</h3></summary><div class="in"><ul class="log" id="log"></ul></div></details>
+    </div>
+  </section>
+
+  <section class="card col b zone" id="zB" aria-labelledby="hB">
+    <div class="hd"><div class="ic" aria-hidden="true">B</div><div><p class="eyebrow">ERP fournisseur · logique SAP SD</p><h2 id="hB">INDUSPARTS Distribution</h2></div></div>
+    <div class="bdy">
+      <div id="missing"></div>
+      <div class="chips sub" id="bTabs" role="group" aria-label="Données du système B"><button type="button" data-p="orders" aria-pressed="true">Commandes client</button><button type="button" data-p="stock" aria-pressed="false">Stock</button><button type="button" data-p="artmap" aria-pressed="false">Correspondances</button></div>
+      <div data-pane="orders"><h3>Commandes client <em>≈ VA03</em></h3><div id="orders"></div></div>
+      <div data-pane="stock" hidden><h3>Stock disponible <em>ATP simplifié</em></h3><table class="tb" id="stock"></table></div>
+      <div data-pane="artmap" hidden><h3>Correspondances d’articles <em>≈ KNMT / VD51</em></h3><table class="tb" id="artmap"></table></div>
+    </div>
+  </section>
+</div>
+</div>
+<div class="view" data-title="Suivi du flux">
+<style>
+.trk .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--line)}
+.trk .top h2{font-size:16px;font-weight:600}.trk .top p{color:var(--soft);font-size:13px;margin-top:2px}
+.trk select{min-height:38px;border-radius:8px;border:1px solid var(--line2);background:var(--card);padding:0 10px;font-size:14px;max-width:100%}
+.steps{list-style:none;margin:0;padding:18px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.steps li{border:1px solid var(--line);border-top:3px solid var(--c,var(--line2));border-radius:8px;padding:10px;font-size:13px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.steps li.sa{--c:var(--a)}.steps li.se{--c:var(--edi)}.steps li.sb{--c:var(--b)}
+.steps li.off{--c:var(--line2);background:var(--sunk);color:var(--soft)}
+.steps li.ko{--c:var(--err);background:color-mix(in srgb,var(--err) 5%,var(--card))}
+.steps small{color:var(--soft);font-size:12px}
+.steps b{font-weight:600;line-height:1.3}
+.steps .doc{font:500 11.5px var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.steps button{border:0;background:none;padding:0;font:500 11.5px var(--mono);color:var(--a);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left;overflow-wrap:anywhere;min-height:24px}
+.trk .none{padding:28px 18px;text-align:center;color:var(--ink2);font-size:14px;display:grid;gap:12px;justify-items:center}
+.trk .cmp{border-top:1px solid var(--line)}
+.up{color:var(--warn);font-weight:600}
+@media(max-width:1100px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){.steps{grid-template-columns:minmax(0,1fr);padding:14px}}
+</style>
+<section class="wrap first" id="suivi" style="margin-top:16px" aria-labelledby="hTrk"><div class="card trk zone" id="zT">
+  <div class="top2"><div><h1 id="hTrk">Suivi du flux</h1><p>Du bon de commande à la confirmation, avec le statut de chaque étape.</p></div>
+    <label style="font-size:13px;color:var(--ink2)">Bon de commande <select id="trkSel"></select></label></div>
+  <div id="trk"></div>
+</div></section>
+</div>
+<div class="view" data-title="Moniteur">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:32px}
+.kpi{padding:14px 16px;display:flex;flex-direction:column-reverse;gap:4px;position:relative}
+.kpi b{font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.kpi span{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:7px}
+.kpi span::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--c,var(--ink2));flex:none}
+.kpi.k2{--c:var(--ok)}.kpi.k3{--c:var(--err)}.kpi.k4{--c:var(--grey)}.kpi.k5{--c:var(--warn)}.kpi.k6{--c:var(--info)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<style>
+.mon{margin-top:16px;padding:0;overflow:hidden}
+.mon .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.mon h2{font-size:16px;font-weight:600}
+.mon .head p{color:var(--soft);font-size:13px;margin-top:2px}
+.chips{display:flex;gap:2px;flex-wrap:wrap;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:2px}
+.chips button{border:0;background:transparent;border-radius:6px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--ink2);cursor:pointer;min-height:30px}
+.chips button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line);align-items:center}
+.legend::before{content:'Statuts';font-size:12px;color:var(--soft);margin-right:4px}
+.scroll{overflow-x:auto}
+.mt{width:100%;border-collapse:collapse;font-size:13px;min-width:800px}
+.mt th{text-align:left;color:var(--soft);font-weight:500;font-size:12px;border-bottom:1px solid var(--line);padding:10px 12px;background:var(--sunk)}
+.mt td{border-bottom:1px solid var(--line);padding:10px 12px;color:var(--ink2)}
+.mt td b{color:var(--ink);font-weight:600}
+.mt tbody tr[data-doc]{cursor:pointer;transition:background .1s}
+.mt tbody tr[data-doc]:hover{background:var(--hover)}
+.mt tbody tr.sel{background:color-mix(in srgb,var(--a) 7%,var(--card))}
+.mt tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--a)}
+.mt .sys{font:600 11.5px var(--mono)}
+.mt .mono{font-size:12.5px}
+.mt td.empty{text-align:center;padding:28px}
+#detail:empty{display:none}
+.det{margin:16px 18px 18px;border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);overflow:hidden}
+.det>div{padding:16px}
+.det>div:first-child{border-right:1px solid var(--line)}
+.det h3{font-size:13px;font-weight:600;margin:0 0 10px;color:var(--ink)}
+.det h3.sm{font-size:12px;color:var(--soft);;margin-top:18px}
+.det ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:13px;color:var(--ink2)}
+.det li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.det .er{font-size:13px;border:1px solid color-mix(in srgb,var(--err) 25%,transparent);border-left:3px solid var(--err);padding:8px 10px;margin-bottom:6px;background:color-mix(in srgb,var(--err) 5%,var(--card));border-radius:6px;color:var(--ink2)}
+.det .er b{color:var(--err);font-family:var(--mono);font-size:12px}
+.det .er.w{border-color:color-mix(in srgb,var(--warn) 25%,transparent);border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 5%,var(--card))}.det .er.w b{color:var(--warn)}
+.det .er.r{opacity:.75}
+.fix{border:1px solid var(--line);border-left:3px solid var(--edi);border-radius:6px;padding:10px 12px;margin-top:10px;font-size:13px;color:var(--ink2);display:grid;gap:5px}.fix b{color:var(--ink)}
+.det .er code{font-size:12px}
+.det .xmlbox{background:#0b1220;padding:0}
+.det .xmlbox h3{color:#cbd5e1;padding:12px 16px;margin:0;border-bottom:1px solid #1e293b;font-weight:500;font-size:12px;}
+.det pre{color:#cbd5e1;padding:14px 16px;font:12px/1.6 var(--mono);max-height:420px;overflow:auto;margin:0}
+.xp{color:#64748b}.xt{color:#7dd3fc}.xa{color:#c4b5fd}
+.det .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:900px){.det{grid-template-columns:minmax(0,1fr)}.det>div:first-child{border-right:0;border-bottom:1px solid var(--line)}}
+footer{padding:32px 24px 48px;color:var(--soft);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:40px}
+footer a{color:var(--ink);font-weight:500;text-underline-offset:3px}
+</style>
+<section class="wrap first" id="moniteur"><div class="card mon zone" id="zM" role="region" aria-labelledby="hM">
+  <div class="head">
+    <div><h1 id="hM">Moniteur des messages <span class="badge" style="color:var(--soft);border-color:var(--line);margin-left:6px">≈ WE02</span></h1><p>Cliquez sur une ligne pour afficher l’historique des statuts, les erreurs et le contenu XML.</p></div>
+    <button class="btn p" id="bCycle2" type="button">Lancer le cycle EDI</button>
+    <div class="chips" id="chips" role="group" aria-label="Filtrer les messages">
+      <button type="button" data-f="all" aria-pressed="true">Tous</button>
+      <button type="button" data-f="err" aria-pressed="false">Erreurs</button>
+      <button type="button" data-f="warn" aria-pressed="false">Avertissements</button>
+      <button type="button" data-f="dup" aria-pressed="false">Doublons</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis" aria-live="polite"></div>
+  <details class="more flat"><summary><h2>Que signifient les statuts ?</h2></summary><div class="in"><div class="legend" id="legend"></div></div></details>
+  <div class="scroll"><table class="mt"><thead><tr><th>Système</th><th>DOCNUM</th><th>Sens</th><th>Type</th><th>Émetteur → destinataire</th><th>Réf. BC</th><th>Statut</th><th>Retraité</th></tr></thead><tbody id="mon"></tbody></table></div>
+  <div id="detail"></div>
+</div></section>
+</div>
+
+<style>
+.flow{padding:20px 20px 16px}
+.flow .row{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1fr);align-items:center}
+.node{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden}
+.node::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--c)}
+.node .eyebrow{font-size:10.5px;color:var(--c)}
+.node b{display:block;font-size:14px;font-weight:600;margin-top:2px}
+.node small{display:block;font-size:12px;color:var(--soft);margin-top:2px}
+.node.na{--c:var(--a)}.node.nb{--c:var(--b)}.node.ne{--c:var(--edi);background:var(--sunk)}
+.node.on{border-color:var(--edi);box-shadow:0 0 0 3px color-mix(in srgb,var(--edi) 20%,transparent)}
+.arr{display:block;width:56px;height:44px}
+.arr text{font:500 8.5px var(--mono);fill:var(--soft)}
+.flow .cap{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--soft);display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.flow .cap span{display:flex;align-items:center;gap:6px}
+.flow .cap i{width:14px;height:2px;border-radius:1px;background:var(--c)}
+@keyframes flash{0%{background:color-mix(in srgb,var(--edi) 22%,var(--sunk))}100%{background:var(--sunk)}}
+.node.ne.flash{animation:flash .9s ease-out}
+@media(max-width:560px){.flow .row{grid-template-columns:minmax(0,1fr)!important}.flow .arr{width:44px!important;height:36px;margin:2px auto;transform:rotate(90deg)}.flow .arr text{display:none}.node{padding:10px 12px!important}.node b{font-size:14px!important}}
+</style>
+
+
+
+<style>
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.layers>div{padding:14px 16px;border-top:3px solid var(--c)}
+.layers h3{font-size:14.5px;font-weight:600}.layers p{font-size:13.5px;color:var(--ink2);margin-top:4px}
+.layers code{display:block;margin-top:8px;font-size:12px;background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+.mbar{display:flex;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line);justify-content:space-between}
+.mapt .xs{font:12px/1.5 var(--mono);color:var(--ink2);overflow-wrap:anywhere}
+.mapt td:nth-child(2),.mapt td:nth-child(5){min-width:130px}
+.val{display:block;font-weight:600;color:var(--ink)}
+.chg{color:var(--warn)}
+@media(max-width:860px){.layers{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="view" data-title="Mapping">
+<section class="wrap sec first" id="mapping" aria-labelledby="hMap">
+  <div class="h"><h1 id="hMap">Mapping : la même donnée, de A à B</h1><p>Choisissez un exemple. Les valeurs viennent du simulateur, avec les données fictives du projet. Les noms de champs SAP sont indiqués comme référence.</p></div>
+    <div class="card box">
+    <div class="mbar">
+      <div class="chips" id="mapCase" role="group" aria-label="Exemple de commande"></div>
+      <div class="chips" id="mapDir" role="group" aria-label="Sens du message"><button type="button" data-d="o" aria-pressed="true">ORDERS (A vers B)</button><button type="button" data-d="r" aria-pressed="false">ORDRSP (B vers A)</button></div>
+    </div>
+    <div id="mapT" aria-live="polite"></div>
+  </div>
+<div style="margin-top:22px"><details class="more"><summary><h2>Donnée SAP, segment IDoc, XML : quelle différence ?</h2><span>Trois niveaux à ne pas confondre</span></summary><div class="in"><div class="layers">
+    <div class="card" style="--c:var(--a)"><h3>1. Donnée SAP</h3><p>Ce qui est stocké dans une table du système : bon de commande dans A, commande client dans B.</p><code>EKPO-MENGE = 3</code></div>
+    <div class="card" style="--c:var(--edi)"><h3>2. Segment IDoc</h3><p>La structure standard qui transporte la donnée entre les systèmes. Le qualifiant précise le sens d’un segment répété.</p><code>E1EDP01, champ MENGE = 3</code></div>
+    <div class="card" style="--c:var(--grey)"><h3>3. Écriture XML</h3><p>Une façon d’écrire l’IDoc dans un fichier. C’est le choix de ce simulateur. Un échange tRFC direct entre deux SAP n’utilise pas de fichier XML.</p><code>&lt;MENGE&gt;3&lt;/MENGE&gt;</code></div>
+  </div>
+</div></details>
+<details class="more"><summary><h2>Règles de gestion et contrôles</h2><span>Dix contrôles et leurs effets</span></summary><div class="in"><table class="gt rs"><thead><tr><th>Contrôle</th><th>Donnée contrôlée</th><th>Si la règle n’est pas respectée</th></tr></thead><tbody>
+      <tr><th scope="row">Segments obligatoires présents</th><td data-l="Donnée"><code>EDI_DC40</code>, <code>E1EDK01</code>, <code>E1EDKA1</code>, <code>E1EDP01</code></td><td data-l="Sinon">Statut 51, aucune commande client</td></tr>
+      <tr><th scope="row">Émetteur connu</th><td data-l="Donnée"><code>EDI_DC40-SNDPRN</code></td><td data-l="Sinon">Statut 56</td></tr>
+      <tr><th scope="row">Message jamais reçu</th><td data-l="Donnée">Émetteur + <code>DOCNUM</code></td><td data-l="Sinon">Statut 68, message ignoré. Ce contrôle est un choix du projet, pas un standard SAP</td></tr>
+      <tr><th scope="row">Client identifié</th><td data-l="Donnée"><code>E1EDKA1-PARTN</code> (AG)</td><td data-l="Sinon">Statut 51</td></tr>
+      <tr><th scope="row">Article relié à un article de B</th><td data-l="Donnée"><code>E1EDP19-IDTNR</code> (001)</td><td data-l="Sinon">Statut 51</td></tr>
+      <tr><th scope="row">Quantité supérieure à 0</th><td data-l="Donnée"><code>E1EDP01-MENGE</code></td><td data-l="Sinon">Statut 51</td></tr>
+      <tr><th scope="row">Date présente et non passée</th><td data-l="Donnée"><code>E1EDP20-EDATU</code></td><td data-l="Sinon">Statut 51</td></tr>
+      <tr><th scope="row">Tout ou rien</th><td data-l="Donnée">Message entier</td><td data-l="Sinon">Une seule erreur bloque toute la commande : pas de document partiel</td></tr>
+      <tr><th scope="row">Prix confirmé égal au prix commandé</th><td data-l="Donnée"><code>E1EDP01-VPREI</code></td><td data-l="Sinon">Avertissement : l’acheteur décide</td></tr>
+      <tr><th scope="row">Date confirmée respectée</th><td data-l="Donnée"><code>E1EDP20-EDATU</code></td><td data-l="Sinon">Avertissement : l’acheteur décide</td></tr>
+    </tbody></table></div></details>
+<details class="more"><summary><h2>À vérifier sur un vrai système</h2><span>Limites de ce mapping</span></summary><div class="in">  <p>Les champs réellement remplis dépendent de la version, du paramétrage et des user-exits. La référence est la documentation du type de base dans WE60. Le mapping complet, avec les règles, est dans <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/documentation/edi_mapping.csv">edi_mapping.csv</a>.</p>
+</div></details>
+</div>
+</section>
+
+</div>
+<div class="view" data-title="Paramétrage">
+<section class="wrap sec first" id="parametrage" aria-labelledby="hPar">
+  <div class="h"><h1 id="hPar">Partenaires et paramétrage illustratif</h1><p>Un profil partenaire (WE20) dit au système avec qui il échange, quel message, par quel port et avec quel traitement. À la réception, SAP cherche un profil qui correspond à l’émetteur. S’il n’en trouve pas, l’IDoc reste en erreur de partenaire (statut 56).</p>
+  <p style="margin-top:10px"><span class="sim">Illustratif : ces valeurs ne sont configurées dans aucun système SAP</span></p></div>
+  <div class="grid2">
+    <div class="card box"><table class="gt"><caption class="tcap">Système A, MECATECH : partenaire INDUSPARTS</caption>
+      <thead><tr><th>Paramètre</th><th>ORDERS sortant</th><th>ORDRSP entrant</th></tr></thead><tbody>
+      <tr><th scope="row">Partenaire</th><td>Fournisseur 300045<small>type <code>LI</code>, fonction <code>LF</code></small></td><td>Fournisseur 300045 (<code>LI</code>) ou système logique <code>INDCLNT200</code> (<code>LS</code>)</td></tr>
+      <tr><th scope="row">Type de base</th><td><code>ORDERS05</code></td><td>Indiqué dans l’IDoc reçu</td></tr>
+      <tr><th scope="row">Déclenchement</th><td>Sortie <code>NEU</code>, application <code>EF</code>, média 6</td><td>Réception de l’IDoc</td></tr>
+      <tr><th scope="row">Code de traitement</th><td><code>ME10</code></td><td><code>ORDR</code></td></tr>
+      <tr><th scope="row">Port</th><td>Port tRFC vers B</td><td>Sans objet</td></tr>
+      </tbody></table></div>
+    <div class="card box"><table class="gt"><caption class="tcap">Système B, INDUSPARTS : partenaire MECATECH</caption>
+      <thead><tr><th>Paramètre</th><th>ORDERS entrant</th><th>ORDRSP sortant</th></tr></thead><tbody>
+      <tr><th scope="row">Partenaire</th><td>Système logique <code>MECCLNT100</code> (<code>LS</code>) ou client 100210 (<code>KU</code>)</td><td>Client 100210<small>type <code>KU</code>, fonction <code>AG</code></small></td></tr>
+      <tr><th scope="row">Type de base</th><td>Indiqué dans l’IDoc reçu</td><td><code>ORDERS05</code></td></tr>
+      <tr><th scope="row">Déclenchement</th><td>Réception de l’IDoc</td><td>Sortie <code>BA00</code>, application <code>V1</code>, média 6</td></tr>
+      <tr><th scope="row">Code de traitement</th><td><code>ORDE</code></td><td><code>SD10</code></td></tr>
+      <tr><th scope="row">Port</th><td>Sans objet</td><td>Port tRFC vers A</td></tr>
+      </tbody></table></div>
+  </div>
+<div style="margin-top:22px"><details class="more"><summary><h2>Pourquoi LS, LI ou KU&nbsp;?</h2></summary><div class="in"><p>La commande part vers un fournisseur (<code>LI</code>). Quand l’IDoc arrive directement d’un autre SAP par tRFC, l’émetteur peut être un système logique (<code>LS</code>). Le profil de B doit correspondre exactement à cet émetteur.</p></div></details>
+<details class="more"><summary><h2>Autres données nécessaires</h2></summary><div class="in"><ul><li>Numéro de client de A sur sa fiche fournisseur</li><li>Correspondance des articles (VD51)</li><li>Domaine commercial de B (VOE2)</li><li>Clé de contrôle de confirmation dans A</li></ul></div></details>
+<details class="more"><summary><h2>Dans ce simulateur</h2></summary><div class="in"><p>Les profils sont une table de partenaires connus. Les ports sont des dossiers. La sortie NEU est un bouton.</p><p>S/4HANA propose aussi une gestion des sorties basée sur BRFplus : le choix se fait en début de projet.</p></div></details>
+</div>
+</section>
+<style>.tcap{caption-side:top;text-align:left;padding:14px;font-weight:600;font-size:14.5px;border-bottom:1px solid var(--line)}
+@media(max-width:560px){#parametrage .gt th,#parametrage .gt td{padding:9px 8px;font-size:12.5px}#parametrage .gt code{font-size:11.5px}}</style>
+
+<style>
+.tt .grp th{background:var(--sunk);font-size:13px;color:var(--ink)}
+.tt td .btn{white-space:nowrap}
+.tt .got{color:var(--ink)}
+.vd{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.vd::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+.vd.ok{color:var(--ok)}.vd.ko{color:var(--err)}.vd.wait{color:var(--soft);font-weight:500}
+.diag{list-style:none;counter-reset:d;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.diag li{counter-increment:d;padding:14px;font-size:13.5px;color:var(--ink2)}
+.diag b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}.diag b::before{content:counter(d) '. '}
+@media(max-width:980px){.diag{grid-template-columns:minmax(0,1fr)}}
+</style>
+</div>
+<div class="view" data-title="Tests">
+<section class="wrap sec first" id="tests" aria-labelledby="hTests">
+  <div class="h"><h1 id="hTests">Cahier de tests exécutable</h1><p>Chaque test s’exécute ici, dans un environnement séparé du simulateur, et compare le résultat obtenu au résultat attendu. Les identifiants sont ceux du <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/documentation/test_plan.md">plan de test</a>.</p></div>
+  <div class="card box">
+    <div class="mbar" style="align-items:center"><span id="tSum" role="status" style="font-size:14px;color:var(--ink2)"></span><button class="btn p" id="tAll" type="button">Exécuter les tests</button></div>
+    <div id="tBody"></div>
+  </div>
+<div style="margin-top:22px"><details class="more"><summary><h2>Diagnostiquer et retraiter un message</h2><span>La méthode en cinq étapes</span></summary><div class="in"><ol class="diag">
+    <li class="card"><b>Détecter</b>Repérer le message et son statut dans le moniteur (≈ WE02).</li>
+    <li class="card"><b>Qualifier</b>Partenaire (56), données ou traitement (51), message sans suite (68).</li>
+    <li class="card"><b>Localiser</b>Lire le segment, le champ et la valeur en cause.</li>
+    <li class="card"><b>Corriger</b>Chez B si une donnée de base manque. Chez A si le contenu envoyé est faux.</li>
+    <li class="card"><b>Relancer</b>Retraiter le même message (≈ BD87), ou envoyer un nouvel ORDERS corrigé.</li>
+  </ol></div></details>
+<details class="more"><summary><h2>D’où viennent les codes ERR et WRN&nbsp;?</h2></summary><div class="in"><p>Ils appartiennent au simulateur. Ce ne sont pas des numéros de message SAP. Dans SAP, le texte et le numéro du message se lisent dans l’enregistrement de statut de l’IDoc.</p></div></details>
+</div>
+</section>
+
+</div>
+<div class="view" data-title="Compétences">
+<section class="wrap sec first" id="competences" aria-labelledby="hComp">
+  <div class="h"><h1 id="hComp">Compétences illustrées par le projet</h1><p>Chaque titre indique ce que le projet montre et où le voir. La liste décrit le contenu du projet, pas une expérience sur un système SAP.</p></div>
+<details class="more" open><summary><h2>Processus achats et ventes</h2></summary><div class="in"><p>Lien entre bon de commande, commande client et confirmation, processus actuel et cible.</p><p><b>Où le voir :</b> <a href="#simulateur">Simulateur</a>, <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/documentation/process_flow.md">flux de processus</a></p></div></details>
+<details class="more"><summary><h2>Logique SAP MM et SD</h2></summary><div class="in"><p>Objets, tables et transactions associés à chaque étape, étudiés et reproduits en simulation.</p><p><b>Où le voir :</b> <a href="#suivi">Suivi du flux</a>, <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/documentation/sap_vs_simulation.md">SAP réel et simulation</a></p></div></details>
+<details class="more"><summary><h2>IDocs et mapping EDI</h2></summary><div class="in"><p>Segments ORDERS05, qualifiants, correspondance des partenaires, articles, unités, prix et dates.</p><p><b>Où le voir :</b> <a href="#mapping">Mapping</a></p></div></details>
+<details class="more"><summary><h2>Règles de gestion</h2></summary><div class="in"><p>19 règles, avec la décision attendue de chaque acteur.</p><p><b>Où le voir :</b> <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/documentation/functional_specifications.md">Spécification fonctionnelle</a></p></div></details>
+<details class="more"><summary><h2>Tests d’intégration</h2></summary><div class="in"><p>20 scénarios automatisés, cas nominaux, erreurs et retraitement.</p><p><b>Où le voir :</b> <a href="#tests">Cahier de tests</a></p></div></details>
+<details class="more"><summary><h2>Documentation</h2></summary><div class="in"><p>Spécification, plan de test, guide utilisateur, procédure de support.</p><p><b>Où le voir :</b> <a href="https://github.com/Rihem10/industrial-erp-edi-integration#documentation">Dépôt GitHub</a></p></div></details>
+<div style="margin-top:22px"><details class="more"><summary><h2>Notions à approfondir</h2><span>Sujets non pratiqués sur un système SAP</span></summary><div class="in">
+    <p>Sujets étudiés ou cités dans le projet, mais pas pratiqués sur un système SAP :</p>
+    <ul style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"><li>Navigation et paramétrage réels dans SAP GUI et Fiori</li><li>Profils partenaires, ports et destinations RFC (WE20, WE21, SM59)</li><li>Gestion des sorties : NACE et BRFplus</li><li>Clés de confirmation et tolérances dans MM</li><li>ABAP, user-exits et débogage d’un IDoc entrant</li><li>SAP Integration Suite et formats EDIFACT</li></ul></div></details>
+</div>
+</section>
+
+</div>
+<div class="view" data-title="Réel et simulé">
+<section class="wrap sec first" id="limites" aria-labelledby="hLim"><div class="h"><h1 id="hLim">Ce qui est réel, ce qui est simulé</h1><p>Aucun système SAP n’est connecté à ce projet.</p></div>
+<details class="more" open><summary><h2>Réalisé</h2><span>Ce que le projet fait vraiment</span></summary><div class="in"><ul><li>Deux applications séparées, avec une base chacune (Python)</li><li>Messages XML structurés sur ORDERS05</li><li>Contrôles, mapping, commande client, confirmation</li><li>Statuts, erreurs, retraitement, renvoi corrigé</li><li>Tests automatisés et documentation</li></ul></div></details>
+<details class="more"><summary><h2>Simulé</h2><span>Ce qui imite SAP</span></summary><div class="in"><ul><li>Les deux systèmes SAP et les deux sociétés</li><li>Transport : dossiers ou mémoire du navigateur, sans tRFC</li><li>Profils partenaires et sorties NEU et BA00</li><li>Disponibilité : stock moins réservé, plus un délai</li><li>Statuts IDoc : mêmes numéros, logique simplifiée</li></ul></div></details>
+<details class="more"><summary><h2>Possible avec un vrai SAP</h2><span>Les étapes suivantes</span></summary><div class="in"><ul><li>Paramétrer systèmes logiques, ports et profils partenaires</li><li>Créer la commande dans ME21N et suivre l’IDoc dans WE02</li><li>Valider les segments avec WE60 et tester avec WE19</li><li>Ajouter ORDCHG, DESADV et INVOIC</li><li>Faire une recette avec des utilisateurs clés</li></ul></div></details>
+</section>
+</div>
+<div class="view" data-title="Études de cas">
+<section class="wrap sec first" id="etudes" aria-labelledby="hCases"><div class="h"><h1 id="hCases">Études de cas : le même flux dans SAP S/4HANA</h1><p>Paramétrer, assurer le support, programmer : ce qu’il faudrait faire dans SAP. Documents conçus, non exécutés sur un système SAP.</p></div>
+<details class="more" open><summary><h2>Dossier de paramétrage ALE/EDI</h2></summary><div class="in"><p>Systèmes logiques, port, sorties NEU / BA00, profils partenaires WE20, codes ORDE / ORDR, correspondances clients, articles, prix et dates, script de recette en 11 étapes.</p><p><a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/etudes-de-cas/01_dossier_parametrage_ale_edi.md" target="_blank" rel="noopener">Lire le dossier</a></p></div></details>
+<details class="more"><summary><h2>Runbook des incidents IDoc</h2></summary><div class="in"><p>Méthode en 5 étapes et 11 incidents types : symptôme, cause, diagnostic, correction, retraitement BD87.</p><p><a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/etudes-de-cas/02_runbook_incidents_idoc.md" target="_blank" rel="noopener">Lire le runbook</a></p></div></details>
+<details class="more"><summary><h2>ABAP appliqué au flux</h2></summary><div class="in"><p>Rapport ALV de supervision des IDocs en erreur et classe de règles de contrôle avec 7 tests ABAP Unit. Code illustratif, non compilé.</p><p><a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/etudes-de-cas/abap/README.md" target="_blank" rel="noopener">Voir le code</a></p></div></details>
+</section>
+<style>
+.cases{margin-bottom:8px}
+.cases-head h2{font-size:22px;margin:4px 0 6px}
+.cases-head p.muted{max-width:75ch;margin:0 0 14px;font-size:14px}
+.cases-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.case{display:flex;flex-direction:column;gap:6px;padding:16px 18px;text-decoration:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.case:hover{border-color:var(--line2);box-shadow:var(--shadow2)}
+.case h3{font-size:16px;margin:0}
+.case p{margin:0;font-size:13.5px;color:var(--ink2);flex:1}
+.case-n{font:600 12px var(--mono);color:var(--soft)}
+.case-go{font-size:13.5px;font-weight:600;color:var(--ink)}
+@media(max-width:860px){.cases-grid{grid-template-columns:1fr}}
+</style>
+</div>
+<style>
+/* header */
+.top{position:sticky;top:0;z-index:40;background:var(--card);border-bottom:2px solid var(--ink)}
+.top .wrap{display:flex;align-items:center;gap:28px;min-height:58px}
+.logo{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:600 20px var(--disp);white-space:nowrap}
+.top nav{flex:1}
+#tabs{display:flex;overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+#tabs a{flex:none;padding:18px 13px 16px;color:var(--ink2);text-decoration:none;font-size:15px;font-weight:500;border-bottom:4px solid transparent}
+#tabs a:hover{color:var(--ink);border-color:var(--line2)}#tabs a[aria-current]{color:var(--ink);border-color:var(--edi)}#tabs a:focus-visible{outline-offset:-3px}
+.gh{color:var(--ink2);font-size:14px;white-space:nowrap;text-underline-offset:3px}
+main{outline:none;min-height:70vh}.view[hidden]{display:none}[id]{scroll-margin-top:76px}
+/* type */
+h1,.sec>.h h2,.sec>.h h1,.cases-head h2{font-family:var(--disp);letter-spacing:0}
+h1{font-size:clamp(32px,4vw,44px);font-weight:600;line-height:1.08;text-wrap:balance}
+.sec>.h h1{font-size:clamp(32px,4vw,44px);font-weight:600}
+.sec>.h h2,.cases-head h2{font-size:28px;font-weight:600;line-height:1.15}
+.sec.first{margin-top:40px}.sec>.h p{font-size:16px}
+.pagehead{display:flex;justify-content:space-between;align-items:end;gap:20px 32px;flex-wrap:wrap;margin-top:40px}
+.pagehead p{color:var(--ink2);font-size:16px;margin-top:6px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.tools label{display:grid;gap:4px;font-size:13px;color:var(--ink2)}
+.tools select{min-height:38px;border:1px solid var(--line2);border-radius:4px;background:var(--card);padding:0 10px;font-size:14px}
+.btn{border-radius:4px}.chips,.chips button{border-radius:4px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+/* hero */
+.hero{padding-top:36px}.hero h1{font-size:clamp(36px,5vw,58px);line-height:1.02;max-width:32ch}
+.hero .lead{font-size:18px;color:var(--ink2);max-width:62ch;margin-top:16px}
+.xch{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.72fr) minmax(0,1fr);margin-top:26px}
+.xc{background:var(--card);padding:8px 20px;border:solid var(--line);border-width:0 1px 1px}
+.xc.hd{border-top:6px solid var(--c);padding:14px 20px}.xc.hd b{display:block;font:600 24px/1.15 var(--disp)}.xc.hd span{font-size:14px;color:var(--ink2)}
+.xc.A{--c:var(--a)}.xc.B{--c:var(--b)}
+.xc small{display:block;font-size:13px;color:var(--soft)}.xc strong{font-size:16px;font-weight:600;overflow-wrap:anywhere;transition:opacity .35s}
+.xc strong.chg{color:var(--c)}
+.xc .off{opacity:0}
+.xw{position:relative;display:grid;align-content:center;justify-items:center;font-size:12.5px;color:var(--ink2);text-align:center}
+.xw::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:2px dotted var(--line2)}
+.xw::after{content:'';position:absolute;left:0;right:0;top:calc(50% - 1px);height:3px;background:var(--edi);transform:scaleX(0);transform-origin:left;transition:transform .5s ease-in-out}
+.xw.back::after{transform-origin:right;background:var(--b)}.xw.on::after{transform:none}
+.xw span{position:relative;z-index:1;background:var(--bg);padding:3px 9px;border:1px solid var(--line2);border-radius:99px}
+.xw.hd::before,.xw.hd::after{display:none}.xw.hd{font-size:14px}.xw.hd span{border:0;padding:0}
+.xw.on span{border-color:var(--edi);color:var(--ink)}.xw.back.on span{border-color:var(--b)}
+.xbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:22px}.xbar .btn{min-height:44px;padding:0 18px;font-size:15.5px}.xbar p{font-size:15px;color:var(--ink2);margin-left:6px}
+.truth{margin-top:20px;font-size:14.5px;color:var(--ink2);border-left:4px solid var(--warn);padding:2px 0 2px 14px;max-width:86ch}
+/* home text */
+#contexte .grid3{gap:40px;border-top:2px solid var(--ink);padding-top:22px}
+.plain h2{font:600 24px/1.15 var(--disp);margin-bottom:10px}.plain p,.plain li{font-size:15px;color:var(--ink2)}.plain p+p,.plain ul+p{margin-top:10px}.plain ul{margin:0;padding-left:18px;display:grid;gap:6px}
+/* demos */
+.demos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);background:var(--card)}
+.demo{border:0;border-right:1px solid var(--line);background:none;color:inherit;text-align:left;padding:20px;cursor:pointer;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.demo:last-child{border-right:0}.demo:hover{background:var(--hover)}.demo h3{font:600 21px/1.15 var(--disp)}.demo p{font-size:14.5px;color:var(--ink2);line-height:1.5}
+.demo .go,.demo:hover .go{position:static;transform:none;margin-top:auto;padding-top:8px;color:var(--a);font-weight:600;font-size:14.5px;text-decoration:underline;text-underline-offset:3px}.demo .go small{color:var(--soft);font-weight:400;font-size:13.5px}
+footer.wrap{margin-top:64px;padding-top:22px;padding-bottom:40px;font-size:14px}.col .hd .eyebrow{font-size:13.5px}.trk label select{margin-left:6px}
+/* simulator */
+#suivi{margin-top:24px!important}.cols{margin-top:20px}#moniteur{margin-top:20px}
+.trk .top2 h2,.mon h2,.col h2{font:600 21px/1.2 var(--disp)}
+.trk>.top2{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--line)}.trk .top2 p{color:var(--soft);font-size:14px;margin-top:2px}
+.steps li{border-radius:0;border-top-width:4px}
+.col{border-top:4px solid var(--c)}.col .ic{display:none}.col h3{font-size:14px;color:var(--ink)}.col h3 em{border:0;background:none;padding:0;font-family:inherit;font-size:13px}
+.col.on-sys{outline:3px solid var(--edi);outline-offset:-1px}
+.col .sub{margin-top:14px}
+.kpis{display:flex;flex-wrap:wrap;margin:0;gap:4px 26px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.kpi{padding:0;flex-direction:row;align-items:baseline;gap:6px;border:0;background:none}.kpi b{font-size:17px;color:var(--c,var(--ink))}.kpi span{font-size:14px}.kpi span::before{display:none}
+#demos .demo[aria-current]{background:none}
+.det{border-radius:4px}
+.coach{border-top:4px solid var(--edi)}
+.tt .grp th{font:600 17px var(--disp);padding-top:16px}
+.cases-grid{gap:14px}.layers>div,.pad{border-radius:4px}
+.sim{font-size:14px;padding:5px 10px}
+@media(max-width:1000px){.top .wrap{flex-wrap:wrap;gap:0 20px;padding-top:10px}.top nav{order:3;flex:1 0 100%;margin:0 -13px}.gh{margin-left:auto}#tabs a{padding:10px 13px 10px}.demos{grid-template-columns:repeat(2,minmax(0,1fr))}.demo:nth-child(-n+2){border-bottom:1px solid var(--line)}.demo:nth-child(2){border-right:0}[id]{scroll-margin-top:104px}}
+@media(max-width:860px){#contexte .grid3{gap:26px}}
+@media(max-width:720px){.hero{padding-top:28px}.xch{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}.xc,.xc.hd{padding:9px 10px}.xc strong{font-size:14px}.xc small{font-size:12px}.xc.hd b{font-size:20px}.xw span{position:absolute;opacity:0}.xbar p{margin:0;flex-basis:100%}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border-top-width:1px;border-left:4px solid var(--c,var(--line2));padding:9px 12px}.steps li>small:first-child{grid-column:1/-1}.steps li .bd{justify-self:start}
+.tools{width:100%}.tools label{flex:1 0 100%}.tools .btn{flex:1}.pagehead{margin-top:26px}.sec.first{margin-top:26px}}
+@media(max-width:560px){.demos{grid-template-columns:minmax(0,1fr)}.demo{border-right:0;border-bottom:1px solid var(--line)}.demo:last-child{border-bottom:0}.gh{display:none}}
+/* header: every page title stays visible */
+.top>.wrap:first-child{min-height:48px}.top nav.wrap{width:100%}.top .gh{margin-left:auto}
+.top nav{flex:none!important;margin:0 auto!important}#tabs{flex-wrap:wrap;overflow:visible;margin:0 -11px}#tabs a{padding:9px 11px 8px;font-size:14.5px}
+[id]{scroll-margin-top:110px}
+/* + sections */
+.more{background:var(--card);border:1px solid var(--line);margin-top:-1px}
+.more>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:0 16px;align-items:center;padding:16px 20px}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary>:first-child{font:600 21px/1.2 var(--disp);margin:0;color:var(--ink)}.more>summary>span{grid-row:2;font-size:14.5px;color:var(--ink2);margin-top:3px}
+.more>summary::after{content:'+';grid-column:2;grid-row:1/3;width:30px;height:30px;border:1px solid var(--a);color:var(--a);font:500 22px/27px var(--disp);text-align:center;border-radius:50%}
+.more[open]>summary::after{content:'\2212';background:var(--a);color:var(--btn-ink)}
+.more>summary:hover{background:var(--hover)}
+.more>.in{padding:2px 20px 20px;font-size:15.5px;color:var(--ink2)}.more>.in>p{max-width:80ch}.more>.in>p+p,.more>.in>ul+p,.more>.in>ol+p,.more>.in>p+ul{margin-top:10px}.more>.in>ul,.more>.in>ol:not(.diag){margin:0;padding-left:20px;display:grid;gap:6px}
+.more.flat{border-width:1px 0 0;margin:14px 0 0;background:none}.more.flat>summary{padding:10px 0}.more.flat>summary>:first-child{font:600 14px 'IBM Plex Sans',sans-serif}.more.flat>.in{padding:4px 0 8px}
+.mon .more.flat{margin:0;border-width:0 0 1px}.mon .more.flat>summary{padding:8px 18px}.mon .more.flat .legend{border:0;padding:6px 18px}
+.layers{margin:0}.allb{margin-top:14px}
+.row>summary{grid-template-columns:var(--gc) 30px;align-items:center;padding:11px 18px}.row>summary::after{grid-column:-2;grid-row:1}
+.row>summary>:first-child{font:600 15px 'IBM Plex Sans',sans-serif}.row>summary>span{grid-row:auto;margin:0;font-size:14px;overflow-wrap:anywhere}.row{border-width:1px 0 0}
+.mrow{--gc:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}.trow{--gc:46px minmax(0,1fr) auto}
+.mhead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) 30px;gap:0 16px;padding:10px 18px;font-size:13px;color:var(--soft);background:var(--sunk)}
+.mrow strong{color:var(--ink)}.mrow strong.chg{color:var(--warn)}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:7px 16px;margin:0;font-size:14.5px}.kv dt{color:var(--soft)}.kv dd{margin:0;color:var(--ink);overflow-wrap:anywhere}.kv code{font-size:13px}
+.kv+.btn{margin-top:14px}.trow>summary>.mono{color:var(--soft);font-weight:500;font-size:14px}.trow>summary>b{font-size:15px;color:var(--ink)}
+.tgrp>.in{padding:0}
+#suivi,#moniteur{margin-top:40px!important}.trk .top2 h1,.mon h1{font-size:34px}
+@media(max-width:1000px){.top .wrap{padding-top:0}.top>.wrap:first-child{flex-wrap:nowrap}}
+@media(max-width:720px){.top{position:static}#tabs a{padding:8px 11px 6px;font-size:14px;border-bottom-width:3px}[id]{scroll-margin-top:12px}
+.mhead{display:none}.mrow>summary>span:nth-child(2)::before{content:"A "}.mrow>summary>span:nth-child(4)::before{content:"B "}.mrow>summary>span::before{color:var(--soft)}.mrow>summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;gap:3px 12px}.mrow>summary>:first-child{grid-column:1/3}.mrow>summary>span{grid-column:auto;grid-row:auto}.mrow>summary>.sg{display:none}.mrow>summary::after{grid-row:1/3}
+.more>summary{padding:14px 16px}.more>.in{padding:2px 16px 18px}.tgrp>.in{padding:0}.kv{grid-template-columns:92px minmax(0,1fr)}.trow{--gc:36px minmax(0,1fr) auto}.row>summary{padding:11px 14px;gap:0 10px}#suivi,#moniteur{margin-top:22px!important}}
+</style>
+</main>
+<footer class="wrap">
+  <span>Simulation pédagogique : aucun système SAP réel n’est utilisé. Messages structurés sur le type de base ORDERS05.</span>
+  <span>Règles issues du projet Python (20 tests automatisés) · <a href="https://github.com/Rihem10/industrial-erp-edi-integration">Code et documentation sur GitHub</a> · <a href="https://github.com/Rihem10/industrial-erp-edi-integration/blob/main/etudes-de-cas/README.md">Études de cas SAP</a></span>
+</footer>
+
+<style>
+.coach{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgb(15 23 42/.10);transform:translateY(110%);transition:transform .3s,visibility .3s}
+.coach:not(.open){visibility:hidden}.coach.open{transform:none}
+.coach .wrap{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:24px;align-items:center;padding-top:14px;padding-bottom:14px}
+.coach .count{display:grid;gap:8px}
+.coach .count b{font-size:12px;font-weight:500;color:var(--soft)}
+.dots{display:flex;gap:4px}.dots i{flex:1;max-width:28px;height:3px;border-radius:2px;background:var(--line2)}.dots i.d{background:var(--edi)}.dots i.c{background:var(--ink)}
+.coach h3{font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.coach h3 code{font-size:11.5px;font-weight:500;color:var(--soft);background:var(--sunk);border:1px solid var(--line);padding:1px 6px;border-radius:4px}
+.coach p{font-size:14px;color:var(--ink2);margin-top:3px;max-width:92ch}
+.coach p.res{color:var(--ink)}
+.coach p.res::before{content:'';display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border-radius:50%;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4 7.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.coach .acts{display:flex;gap:8px}
+@media(max-width:760px){.coach .wrap{grid-template-columns:minmax(0,1fr);gap:10px}.coach .acts{justify-content:flex-end}}
+.toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-160%);background:#0f172a;color:#e6ebf1;border:1px solid #334155;padding:10px 16px;border-radius:8px;font-size:13.5px;z-index:60;transition:transform .25s;box-shadow:var(--shadow2);max-width:calc(100% - 32px)}
+.toast:not(.show){visibility:hidden}.toast.show{transform:translate(-50%,0)}
+</style>
+<aside class="coach" id="coach" aria-live="polite" aria-label="Démo guidée">
+  <div class="wrap">
+    <div class="count"><b id="cCount"></b><div class="dots" id="cDots"></div></div>
+    <div><h3 id="cTitle"></h3><p id="cText"></p></div>
+    <div class="acts"><button class="btn s ghost" id="cQuit" type="button">Quitter</button><button class="btn p" id="cNext" type="button"></button></div>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<script>
+// ENGINE START
+const createEngine = () => {
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (n, from) => { const d = from ? new Date(from + 'T12:00:00') : new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  const today = () => iso(new Date());
+  const frDate = s => (s ? s.split('-').reverse().join('/') : '');
+  const sapDate = s => (s ? s.replace(/-/g, '') : '');
+  const num = v => { const n = Number(v); return v === '' || v === null || v === undefined || Number.isNaN(n) ? null : n; };
+  const fmtQty = n => (Number.isInteger(n) ? String(n) : n.toFixed(3));
+  const now = () => { const d = new Date(); return `${iso(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+
+  const STATUS = {
+    '30': 'Message prêt à l’envoi', '03': 'Transmis au port', '64': 'Reçu, prêt à être traité',
+    '53': 'Document créé avec succès', '51': 'Erreur applicative', '56': 'Partenaire inconnu', '68': 'Erreur, pas de traitement ultérieur'
+  };
+  const LS = { customer: 'MECCLNT100', supplier: 'INDCLNT200' };
+  const MIN_LEAD = 3;
+
+  let S; // whole state
+
+  function reset() {
+    S = {
+      seq: { customer: 0, supplier: 0, po: 4500000000, so: 1000000 },
+      customer: {
+        supplier: { id: '300045', name: 'INDUSPARTS Distribution', account: '100210', partner: LS.supplier },
+        materials: [
+          { code: 'MEC-RLT-6205', desc: 'Roulement à billes 6205-2RS', unit: 'PC', price: 4.85 },
+          { code: 'MEC-VRN-D50', desc: 'Vérin pneumatique Ø50 course 200', unit: 'PC', price: 185 },
+          { code: 'MEC-CPT-IND8', desc: 'Capteur inductif M8 PNP', unit: 'PC', price: 60 },
+          { code: 'MEC-MOT-075', desc: 'Moteur asynchrone 0,75 kW', unit: 'PC', price: 410 },
+          { code: 'MEC-CRR-A40', desc: 'Courroie trapézoïdale A40', unit: 'PC', price: 18.9 },
+          { code: 'MEC-JNT-T25', desc: 'Joint torique 25x3 NBR (boîte 100)', unit: 'BOX', price: 75 },
+          { code: 'MEC-FLT-H10', desc: 'Filtre hydraulique 10 µm', unit: 'PC', price: 95 }
+        ],
+        pos: [], messages: []
+      },
+      supplier: {
+        customers: [{ id: '100210', name: 'MECATECH Industries' }],
+        partners: [{ id: LS.customer, customer: '100210' }],
+        partnerMap: [{ sender: LS.customer, ext: '100210', customer: '100210' }],
+        materials: [
+          { code: 'IND-BRG-6205', desc: 'Deep groove ball bearing 6205-2RS', unit: 'PC', price: 4.85, stock: 500, reserved: 0, restock: null },
+          { code: 'IND-CYL-50200', desc: 'Pneumatic cylinder D50 x 200', unit: 'PC', price: 185, stock: 40, reserved: 0, restock: null },
+          { code: 'IND-SNS-M8PNP', desc: 'Inductive sensor M8 PNP', unit: 'PC', price: 62.5, stock: 120, reserved: 0, restock: null },
+          { code: 'IND-MTR-075', desc: 'Induction motor 0.75 kW', unit: 'PC', price: 410, stock: 5, reserved: 0, restock: 21 },
+          { code: 'IND-BLT-A40', desc: 'V-belt A40', unit: 'PC', price: 18.9, stock: 0, reserved: 0, restock: null },
+          { code: 'IND-SEL-O25', desc: 'O-ring 25x3 NBR', unit: 'PC', price: 0.75, stock: 2000, reserved: 0, restock: null },
+          { code: 'IND-FLT-H10', desc: 'Hydraulic filter 10 micron', unit: 'PC', price: 95, stock: 60, reserved: 0, restock: null }
+        ],
+        mapping: [
+          { cm: 'MEC-RLT-6205', sm: 'IND-BRG-6205', unit: 'PC', factor: 1 },
+          { cm: 'MEC-VRN-D50', sm: 'IND-CYL-50200', unit: 'PC', factor: 1 },
+          { cm: 'MEC-CPT-IND8', sm: 'IND-SNS-M8PNP', unit: 'PC', factor: 1 },
+          { cm: 'MEC-MOT-075', sm: 'IND-MTR-075', unit: 'PC', factor: 1 },
+          { cm: 'MEC-CRR-A40', sm: 'IND-BLT-A40', unit: 'PC', factor: 1 },
+          { cm: 'MEC-JNT-T25', sm: 'IND-SEL-O25', unit: 'BOX', factor: 100 }
+        ],
+        orders: [], messages: []
+      },
+      outbox: [], inbox: [], log: [], crash: null
+    };
+  }
+
+  const log = (who, text, level = 'info') => S.log.unshift({ t: now(), who, text, level });
+
+  // ---------- messages (≈ EDIDC / EDIDS) ----------
+  function nextDocnum(sys) {
+    S.seq[sys] += 1;
+    return (sys === 'customer' ? '1' : '2') + String(S.seq[sys]).padStart(15, '0');
+  }
+  function register(sys, m) {
+    m.history = [{ status: m.status, text: STATUS[m.status], t: now() }];
+    m.errors = []; m.retry = 0;
+    S[sys].messages.push(m);
+    return m;
+  }
+  function setStatus(m, status, text) {
+    m.status = status;
+    m.history.push({ status, text: text || STATUS[status], t: now() });
+  }
+  const findMsg = (sys, docnum) => S[sys].messages.find(m => m.docnum === docnum);
+
+  // ---------- XML (inspired by ORDERS05) ----------
+  const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function seg(name, fields, ind, children = '') {
+    const sp = '  '.repeat(ind);
+    const f = Object.entries(fields).map(([k, v]) => `${sp}  <${k}>${esc(v)}</${k}>`).join('\n');
+    return `${sp}<${name} SEGMENT="1">\n${f}${children ? '\n' + children : ''}\n${sp}</${name}>`;
+  }
+  function toXml(p) {
+    const c = p.control;
+    const parts = [seg('EDI_DC40', { TABNAM: 'EDI_DC40', DOCNUM: c.DOCNUM, DIRECT: '1', IDOCTYP: 'ORDERS05', MESTYP: c.MESTYP, SNDPRT: 'LS', SNDPRN: c.SNDPRN, RCVPRT: 'LS', RCVPRN: c.RCVPRN, CREDAT: sapDate(today()) }, 2)];
+    if (!p.noHeader) parts.push(seg('E1EDK01', { CURCY: 'TND', BELNR: p.belnr }, 2));
+    if (c.MESTYP === 'ORDERS') parts.push(seg('E1EDK14', { QUALF: '008', ORGID: 'IND1' }, 2));
+    parts.push(seg('E1EDK03', { IDDAT: '012', DATUM: sapDate(p.date) }, 2));
+    parts.push(seg('E1EDKA1', { PARVW: 'AG', PARTN: p.ag }, 2));
+    parts.push(seg('E1EDKA1', { PARVW: 'LF', PARTN: p.lf }, 2));
+    parts.push(seg('E1EDK02', { QUALF: '001', BELNR: p.po }, 2));
+    if (p.so) parts.push(seg('E1EDK02', { QUALF: '002', BELNR: p.so }, 2));
+    for (const it of p.items) {
+      const kids = it.lines.map(l => seg('E1EDP20', { WMENG: l.qty, EDATU: sapDate(l.date) }, 3));
+      kids.push(seg('E1EDP19', { QUALF: '001', IDTNR: it.material }, 3));
+      if (it.supplierMaterial) kids.push(seg('E1EDP19', { QUALF: '002', IDTNR: it.supplierMaterial }, 3));
+      parts.push(seg('E1EDP01', { POSEX: String(it.posex).padStart(6, '0'), MENGE: it.qty, MENEE: it.unit, VPREI: Number(it.price).toFixed(3) }, 2, kids.join('\n')));
+    }
+    return `<?xml version="1.0" encoding="utf-8"?>\n<ORDERS05>\n  <IDOC BEGIN="1">\n${parts.join('\n')}\n  </IDOC>\n</ORDERS05>`;
+  }
+
+  // ---------- ERP A : purchase orders (≈ ME21N) ----------
+  function createPO(items) {
+    if (!items.length) throw new Error('Un bon de commande doit contenir au moins un poste.');
+    const mats = S.customer.materials;
+    const lines = items.map((it, i) => {
+      const m = mats.find(x => x.code === it.material);
+      if (!m) throw new Error(`Poste ${i + 1} : article inconnu.`);
+      if (!(it.qty > 0)) throw new Error(`Poste ${i + 1} : la quantité doit être supérieure à 0.`);
+      if (!it.date || it.date < today()) throw new Error(`Poste ${i + 1} : date de livraison absente ou passée.`);
+      return { item: (i + 1) * 10, material: m.code, desc: m.desc, qty: it.qty, unit: m.unit, price: m.price, date: it.date, status: 'OPEN', confirmations: [] };
+    });
+    S.seq.po += 1;
+    const po = { number: String(S.seq.po), date: today(), status: 'CREATED', items: lines };
+    S.customer.pos.push(po);
+    log('ERP A', `Bon de commande ${po.number} créé (${lines.length} poste(s)).`);
+    return po;
+  }
+
+  // inject: '' | 'qty0' | 'nodate' | 'pastdate' | 'sender' | 'soldto' | 'noheader' | 'crash'
+  function sendPO(number, inject = '') {
+    const po = S.customer.pos.find(p => p.number === number);
+    if (!po || po.status !== 'CREATED') throw new Error('Seul un bon de commande au statut CREATED peut être envoyé.');
+    const docnum = nextDocnum('customer');
+    const payload = {
+      control: { DOCNUM: docnum, MESTYP: 'ORDERS', SNDPRN: LS.customer, RCVPRN: LS.supplier },
+      belnr: po.number, po: po.number, date: po.date, ag: S.customer.supplier.account, lf: S.customer.supplier.id,
+      items: po.items.map(i => ({ posex: i.item, material: i.material, qty: String(i.qty), unit: i.unit, price: i.price, lines: [{ qty: String(i.qty), date: i.date }] }))
+    };
+    if (inject === 'qty0') { payload.items[0].qty = '0'; payload.items[0].lines[0].qty = '0'; }
+    if (inject === 'nodate') payload.items[0].lines[0].date = '';
+    if (inject === 'pastdate') payload.items[0].lines[0].date = addDays(-1);
+    if (inject === 'sender') payload.control.SNDPRN = 'UNKNOWN01';
+    if (inject === 'soldto') payload.ag = '999999';
+    if (inject === 'noheader') payload.noHeader = true;
+    if (inject === 'crash') S.crash = docnum;            // technical failure at the supplier, first attempt only
+    const file = `ORDERS_${docnum}.xml`;
+    const m = register('customer', { docnum, ext: null, dir: 'OUT', type: 'ORDERS', sender: LS.customer, receiver: LS.supplier, ref: po.number, file, status: '30', payload });
+    m.xml = toXml(payload);
+    S.outbox.push({ file, payload: JSON.parse(JSON.stringify(payload)) });
+    setStatus(m, '03', `Transmis au port (${file})`);
+    po.status = 'SENT';
+    log('ERP A', `ORDERS ${docnum} envoyé pour le bon de commande ${po.number}${inject ? ' (erreur injectée)' : ''}.`);
+    return m;
+  }
+
+  // ---------- EDI layer ----------
+  function transfer() {
+    const moved = S.outbox.splice(0);
+    S.inbox.push(...moved);
+    if (moved.length) log('EDI', `${moved.length} message(s) transmis de l’outbox vers l’inbox.`);
+    return moved.length;
+  }
+  function processInbox() {
+    const files = S.inbox.splice(0);
+    files.forEach(f => (f.payload.control.MESTYP === 'ORDERS' ? supplierReceive(f) : customerReceive(f)));
+    return files.length;
+  }
+  function cycle() {
+    let n = 0, guard = 0;
+    while ((transfer() + processInbox()) && guard++ < 10) n++;
+    return n;
+  }
+
+  function isDuplicate(sys, m) {
+    return S[sys].messages.some(x => x !== m && x.dir === 'IN' && x.sender === m.sender && x.ext === m.ext);
+  }
+  function fail(m, issues) {
+    m.errors.push(...issues.map(i => ({ ...i, resolved: false })));
+    const st = issues.some(i => i.status === '56') ? '56' : '51';
+    setStatus(m, st, `${issues.length} erreur(s) : ${[...new Set(issues.map(i => i.code))].join(', ')}`);
+    return st;
+  }
+
+  // ---------- ERP B : inbound ORDERS (≈ ORDE / IDOC_INPUT_ORDERS) ----------
+  function supplierReceive(file, existing) {
+    const p = file.payload, c = p.control;
+    let m = existing;
+    if (!m) {
+      m = register('supplier', { docnum: nextDocnum('supplier'), ext: c.DOCNUM, dir: 'IN', type: 'ORDERS', sender: c.SNDPRN, receiver: LS.supplier, ref: p.po, file: file.file, status: '64', payload: p });
+      m.xml = toXml(p);
+    }
+    if (isDuplicate('supplier', m)) {
+      m.errors.push({ code: 'ERR-DUP-001', seg: 'EDI_DC40', field: 'DOCNUM', value: c.DOCNUM, text: `Message ${c.DOCNUM} déjà reçu de ${c.SNDPRN}.`, resolved: false });
+      setStatus(m, '68', 'ERR-DUP-001 : doublon, aucun traitement');
+      log('ERP B', `ORDERS ${m.docnum} : doublon détecté (statut 68).`, 'warn');
+      return m;
+    }
+    const issues = [];
+    // validation (RG-01 / 06 / 07 / 08)
+    if (p.noHeader) issues.push({ code: 'ERR-STR-001', seg: 'E1EDK01', field: '', value: '', text: 'Le segment d’en-tête obligatoire E1EDK01 est absent.' });
+    for (const it of p.items) {
+      const q = num(it.qty);
+      if (q === null || q <= 0) issues.push({ code: 'ERR-QTY-001', seg: 'E1EDP01', field: 'MENGE', value: it.qty, text: `Poste ${it.posex} : la quantité doit être supérieure à 0.` });
+      const d = it.lines[0] && it.lines[0].date;
+      if (!d) issues.push({ code: 'ERR-DAT-001', seg: 'E1EDP20', field: 'EDATU', value: '', text: `Poste ${it.posex} : date de livraison absente.` });
+      else if (d < today()) issues.push({ code: 'ERR-DAT-002', seg: 'E1EDP20', field: 'EDATU', value: d, text: `Poste ${it.posex} : date de livraison passée.` });
+    }
+    // mapping: partner (WE20), customer (EDPAR), material (KNMT)
+    const B = S.supplier;
+    let customer = null;
+    if (!B.partners.some(x => x.id === c.SNDPRN)) {
+      issues.push({ code: 'ERR-PRT-001', seg: 'EDI_DC40', field: 'SNDPRN', value: c.SNDPRN, text: `L’émetteur ${c.SNDPRN} n’est pas un partenaire EDI connu.`, status: '56' });
+    } else {
+      const pm = B.partnerMap.find(x => x.sender === c.SNDPRN && x.ext === p.ag);
+      if (!pm) issues.push({ code: 'ERR-PRT-002', seg: 'E1EDKA1', field: 'PARTN', value: p.ag, text: `Le partenaire AG ${p.ag} n’a pas de correspondance client.` });
+      else customer = B.customers.find(x => x.id === pm.customer);
+    }
+    const mapped = [];
+    if (customer) {
+      for (const it of p.items) {
+        const mp = B.mapping.find(x => x.cm === it.material);
+        if (!mp) { issues.push({ code: 'ERR-MAT-001', seg: 'E1EDP19', field: 'IDTNR', value: it.material, text: `Poste ${it.posex} : aucun article fournisseur pour l’article client ${it.material}.` }); continue; }
+        const sm = B.materials.find(x => x.code === mp.sm);
+        mapped.push({ it, mp, sm, supplierQty: num(it.qty) * mp.factor });
+      }
+    }
+    if (issues.length) {
+      const st = fail(m, issues);
+      log('ERP B', `ORDERS ${m.docnum} en erreur (statut ${st}) : ${issues.map(i => i.code).join(', ')}. Aucune commande client créée.`, 'error');
+      return m;
+    }
+    // technical failure before posting: nothing is saved (rollback), the message can be reprocessed
+    if (S.crash === c.DOCNUM) {
+      S.crash = null;
+      const st = fail(m, [{ code: 'ERR-SYS-001', seg: '', field: '', value: '', text: 'Échec technique pendant l’enregistrement : toutes les écritures ont été annulées.' }]);
+      log('ERP B', `ORDERS ${m.docnum} : échec technique (statut ${st}). Aucune commande client créée.`, 'error');
+      return m;
+    }
+    // ATP + sales order (≈ VA01) + ORDRSP (≈ BA00)
+    S.seq.so += 1;
+    const so = { number: String(S.seq.so), customer: customer.name, po: p.po, date: today(), items: [], status: '' };
+    const ordrspItems = [];
+    mapped.forEach(({ it, mp, sm, supplierQty }, i) => {
+      const available = Math.max(sm.stock - sm.reserved, 0);
+      const fullUnits = Math.floor(available / mp.factor) * mp.factor;
+      const conf = Math.min(supplierQty, fullUnits);
+      const remaining = supplierQty - conf;
+      const requested = it.lines[0].date;
+      const earliest = addDays(MIN_LEAD);
+      const confDate = conf > 0 ? (requested > earliest ? requested : earliest) : null;
+      let back = 0, backDate = null;
+      if (remaining > 0 && sm.restock) { back = remaining; const r = addDays(sm.restock); backDate = requested > r ? requested : r; }
+      const status = conf + back >= supplierQty ? 'CONFIRMED' : conf > 0 ? 'PARTIALLY_CONFIRMED' : 'REJECTED';
+      sm.reserved += conf;
+      so.items.push({ item: (i + 1) * 10, material: sm.code, customerMaterial: it.material, ordered: supplierQty, confirmed: conf, confDate, back, backDate, unit: sm.unit, status });
+      const lines = [];
+      if (conf > 0) lines.push({ qty: fmtQty(conf / mp.factor), date: confDate });
+      if (back > 0) lines.push({ qty: fmtQty(back / mp.factor), date: backDate });
+      if (!lines.length) lines.push({ qty: '0', date: '' });
+      ordrspItems.push({ posex: it.posex, material: it.material, supplierMaterial: sm.code, qty: it.qty, unit: it.unit, price: sm.price * mp.factor, lines });
+    });
+    const st = so.items.map(x => x.status);
+    so.status = st.every(x => x === 'CONFIRMED') ? 'CONFIRMED' : st.every(x => x === 'REJECTED') ? 'REJECTED' : 'PARTIALLY_CONFIRMED';
+    B.orders.push(so);
+    const docnum = nextDocnum('supplier');
+    const payload = { control: { DOCNUM: docnum, MESTYP: 'ORDRSP', SNDPRN: LS.supplier, RCVPRN: c.SNDPRN }, belnr: so.number, po: p.po, so: so.number, date: so.date, ag: p.ag, lf: p.lf, items: ordrspItems };
+    const out = register('supplier', { docnum, ext: null, dir: 'OUT', type: 'ORDRSP', sender: LS.supplier, receiver: c.SNDPRN, ref: p.po, file: `ORDRSP_${docnum}.xml`, status: '30', payload });
+    out.xml = toXml(payload);
+    S.outbox.push({ file: out.file, payload: JSON.parse(JSON.stringify(payload)) });
+    setStatus(out, '03', `Transmis au port (${out.file})`);
+    setStatus(m, '53', `Commande client ${so.number} créée (${so.status})`);
+    log('ERP B', `ORDERS ${m.docnum} traité : commande client ${so.number} (${so.status}), ORDRSP ${docnum} envoyé.`, 'ok');
+    return m;
+  }
+
+  // ---------- ERP A : inbound ORDRSP (≈ ORDR / IDOC_INPUT_ORDRSP, EKES) ----------
+  function customerReceive(file, existing) {
+    const p = file.payload, c = p.control;
+    let m = existing;
+    if (!m) {
+      m = register('customer', { docnum: nextDocnum('customer'), ext: c.DOCNUM, dir: 'IN', type: 'ORDRSP', sender: c.SNDPRN, receiver: LS.customer, ref: p.po, file: file.file, status: '64', payload: p });
+      m.xml = toXml(p);
+    }
+    if (isDuplicate('customer', m)) {
+      m.errors.push({ code: 'ERR-DUP-001', seg: 'EDI_DC40', field: 'DOCNUM', value: c.DOCNUM, text: 'Confirmation déjà reçue.', resolved: false });
+      setStatus(m, '68', 'ERR-DUP-001 : doublon, aucun traitement');
+      return m;
+    }
+    if (c.SNDPRN !== S.customer.supplier.partner) { fail(m, [{ code: 'ERR-PRT-001', seg: 'EDI_DC40', field: 'SNDPRN', value: c.SNDPRN, text: 'Fournisseur inconnu.', status: '56' }]); return m; }
+    const po = S.customer.pos.find(x => x.number === p.po);
+    if (!po) { fail(m, [{ code: 'ERR-PO-001', seg: 'E1EDK02', field: 'BELNR', value: p.po, text: `Bon de commande ${p.po} inexistant.` }]); log('ERP A', `ORDRSP ${m.docnum} en erreur : bon de commande ${p.po} inexistant.`, 'error'); return m; }
+    const warnings = [];
+    for (const it of p.items) {
+      const pi = po.items.find(x => x.item === Number(it.posex));
+      if (!pi) continue;
+      let total = 0;
+      pi.confirmations = it.lines.map(l => ({ qty: num(l.qty) || 0, date: l.date || null, price: it.price, so: p.so }));
+      for (const l of pi.confirmations) {
+        total += l.qty;
+        if (l.qty > 0 && l.date && l.date > pi.date) warnings.push({ code: 'WRN-DAT-001', seg: 'E1EDP20', field: 'EDATU', value: l.date, text: `Poste ${pi.item} : ${fmtQty(l.qty)} ${pi.unit} confirmé(s) le ${frDate(l.date)}, après la date demandée (${frDate(pi.date)}).` });
+      }
+      pi.status = total >= pi.qty ? 'CONFIRMED' : total > 0 ? 'PARTIALLY_CONFIRMED' : 'REJECTED';
+      if (Math.abs(it.price - pi.price) > 0.0005) warnings.push({ code: 'WRN-PRC-001', seg: 'E1EDP01', field: 'VPREI', value: Number(it.price).toFixed(3), text: `Poste ${pi.item} : prix confirmé ${Number(it.price).toFixed(3)} au lieu de ${pi.price.toFixed(3)}.` });
+    }
+    const st = po.items.map(x => x.status);
+    po.status = st.every(x => x === 'CONFIRMED') ? 'CONFIRMED' : st.every(x => x === 'REJECTED') ? 'REJECTED' : 'PARTIALLY_CONFIRMED';
+    m.errors.push(...warnings.map(w => ({ ...w, resolved: false })));
+    setStatus(m, '53', `Confirmations enregistrées, bon de commande ${po.number} = ${po.status}${warnings.length ? ` (${warnings.length} avertissement(s))` : ''}`);
+    log('ERP A', `ORDRSP ${m.docnum} traité : bon de commande ${po.number} → ${po.status}.`, warnings.length ? 'warn' : 'ok');
+    return m;
+  }
+
+  // ---------- support: reprocessing (≈ BD87) and master data (≈ VD51) ----------
+  function reprocess(sys, docnum) {
+    const m = findMsg(sys, docnum);
+    if (!m || m.dir !== 'IN') throw new Error('Message entrant introuvable.');
+    if (!['51', '56'].includes(m.status)) throw new Error(`Statut ${m.status} : seuls les statuts 51 et 56 peuvent être retraités.`);
+    m.retry += 1;
+    m.errors.forEach(e => { e.resolved = true; });
+    setStatus(m, '64', `Retraitement demandé (tentative ${m.retry})`);
+    log('Support', `Retraitement du message ${docnum} (tentative ${m.retry}).`);
+    const f = { file: m.file, payload: m.payload };
+    return sys === 'supplier' ? supplierReceive(f, m) : customerReceive(f, m);
+  }
+  function createMapping(cm, sm, unit = 'PC', factor = 1) {
+    if (S.supplier.mapping.some(x => x.cm === cm)) throw new Error('Cette correspondance existe déjà.');
+    S.supplier.mapping.push({ cm, sm, unit, factor });
+    log('Support', `Correspondance ${cm} → ${sm} créée (≈ VD51).`);
+  }
+  function resend(docnum) { // the partner sends the same ORDERS again -> duplicate
+    const m = findMsg('customer', docnum);
+    if (!m || m.type !== 'ORDERS') throw new Error('Message introuvable.');
+    S.inbox.push({ file: m.file, payload: JSON.parse(JSON.stringify(m.payload)) });
+    log('EDI', `Le message ${docnum} a été reçu une deuxième fois.`, 'warn');
+  }
+
+  function scenarios() {
+    reset();
+    const d10 = addDays(10), d1 = addDays(1);
+    const po = (items, date = d10) => createPO(items.map(([material, qty]) => ({ material, qty, date }))).number;
+    sendPO(po([['MEC-RLT-6205', 100], ['MEC-MOT-075', 8], ['MEC-CPT-IND8', 10]]));
+    sendPO(po([['MEC-CRR-A40', 20]]));
+    sendPO(po([['MEC-JNT-T25', 3]], d1));
+    sendPO(po([['MEC-VRN-D50', 50]]));
+    sendPO(po([['MEC-FLT-H10', 10]]));
+    sendPO(po([['MEC-VRN-D50', 4]]), 'qty0');
+    cycle();
+    resend(S.customer.messages[0].docnum);
+    cycle();
+    createMapping('MEC-FLT-H10', 'IND-FLT-H10');
+    const failed = S.supplier.messages.find(m => m.status === '51' && m.errors.some(e => e.code === 'ERR-MAT-001'));
+    reprocess('supplier', failed.docnum);
+    cycle();
+  }
+
+  function kpis() {
+    const all = [...S.customer.messages, ...S.supplier.messages];
+    return {
+      total: all.length,
+      ok: all.filter(m => ['53', '03'].includes(m.status)).length,
+      errors: all.filter(m => ['51', '56'].includes(m.status)).length,
+      dup: all.filter(m => m.errors.some(e => e.code === 'ERR-DUP-001')).length,
+      warn: all.filter(m => m.errors.some(e => e.code.startsWith('WRN'))).length,
+      retried: all.filter(m => m.retry).length
+    };
+  }
+
+  // ---------- error at the source (RG-19): close the refused message, send a new ORDERS ----------
+  function correctAndResend(docnum) {
+    const m = findMsg('supplier', docnum);
+    if (!m || m.type !== 'ORDERS' || m.dir !== 'IN' || !['51', '56'].includes(m.status)) throw new Error('Seul un ORDERS entrant au statut 51 ou 56 peut être remplacé.');
+    const po = S.customer.pos.find(x => x.number === m.ref);
+    if (!po || po.status !== 'SENT') throw new Error(`Bon de commande ${m.ref} : renvoi impossible.`);
+    m.errors.forEach(e => { e.resolved = true; });
+    setStatus(m, '68', 'Clôturé : remplacé par un ORDERS corrigé');
+    po.status = 'CREATED';
+    log('Support', `ORDERS ${docnum} clôturé (68) ; un ORDERS corrigé part pour le bon de commande ${po.number}.`);
+    return sendPO(po.number);
+  }
+
+  reset();
+  return { reset, correctAndResend, createPO, sendPO, transfer, processInbox, cycle, reprocess, createMapping, resend, scenarios, kpis, addDays, today, STATUS, get state() { return S; } };
+};
+
+// ---------- test catalogue: same scenarios and IDs as tests/test_integration.py ----------
+const TESTS = (() => {
+  const send = (E, material, qty, inject = '', date) => { const po = E.createPO([{ material, qty, date: date || E.addDays(14) }]); E.sendPO(po.number, inject); return po; };
+  const supIn = E => E.state.supplier.messages.filter(m => m.dir === 'IN').at(-1);
+  const cusIn = E => E.state.customer.messages.filter(m => m.dir === 'IN').at(-1);
+  const codes = m => [...new Set(m.errors.map(e => e.code))];
+  const PO = { CONFIRMED: 'confirmé', PARTIALLY_CONFIRMED: 'partiellement confirmé', REJECTED: 'rejeté', SENT: 'envoyé, sans confirmation', CREATED: 'créé' };
+  const nOrders = E => { const n = E.state.supplier.orders.length; return n === 0 ? 'aucune commande client' : `${n} commande${n > 1 ? 's' : ''} client`; };
+  const qtys = po => po.items[0].confirmations.map(c => c.qty).join(' + ') || '0';
+  const nominal = (material, qty, poStatus, conf, warn, date) => E => {
+    const po = send(E, material, qty, '', date && date(E)); E.cycle();
+    const a = supIn(E), b = cusIn(E);
+    return { ok: a.status === '53' && b.status === '53' && po.status === poStatus && qtys(po) === conf && codes(b).join() === (warn || ''),
+      got: `ORDERS ${a.status} · ORDRSP ${b.status}${codes(b).length ? ' + ' + codes(b).join(', ') : ''} · bon ${PO[po.status]} · quantité confirmée ${qtys(po)}`, sys: 'customer', docnum: b.docnum, po: po.number };
+  };
+  const refused = (material, qty, inject, status, code) => E => {
+    const po = send(E, material, qty, inject); E.cycle();
+    const a = supIn(E);
+    return { ok: a.status === status && codes(a).join() === code && !E.state.supplier.orders.length && po.status === 'SENT',
+      got: `ORDERS ${a.status} · ${codes(a).join(', ')} · ${nOrders(E)}`, sys: 'supplier', docnum: a.docnum, po: po.number };
+  };
+  const refuses = f => { try { f(); return false; } catch (e) { return true; } };
+  return [
+    { id: 'T1', group: 'Flux réussi', title: 'Confirmation totale', data: '100 roulements, stock 500', expect: 'ORDERS 53, ORDRSP 53, bon de commande confirmé, 100 confirmés', run: nominal('MEC-RLT-6205', 100, 'CONFIRMED', '100') },
+    { id: 'T10', group: 'Flux réussi', title: 'Conversion d’unité', data: '3 BOX chez A = 300 PC chez B', expect: 'Commande client de 300 PC, confirmation en 3 BOX', run: E => {
+      const x = nominal('MEC-JNT-T25', 3, 'CONFIRMED', '3')(E), i = E.state.supplier.orders[0].items[0];
+      return { ...x, ok: x.ok && i.ordered === 300 && i.unit === 'PC', got: `${x.got} BOX · commande client de ${i.ordered} ${i.unit}` }; } },
+    { id: 'T2', group: 'Quantité, date ou prix modifiés', title: 'Quantité réduite', data: '50 vérins, stock 40, sans réapprovisionnement', expect: '40 confirmés, bon de commande partiellement confirmé', run: nominal('MEC-VRN-D50', 50, 'PARTIALLY_CONFIRMED', '40') },
+    { id: 'T3', group: 'Quantité, date ou prix modifiés', title: 'Poste rejeté', data: '20 courroies, stock 0', expect: 'Quantité confirmée 0, bon de commande rejeté', run: nominal('MEC-CRR-A40', 20, 'REJECTED', '0') },
+    { id: 'T13', group: 'Quantité, date ou prix modifiés', title: 'Date repoussée', data: 'Livraison demandée demain, délai fournisseur 3 jours', expect: 'ORDRSP 53 avec avertissement WRN-DAT-001, quantité confirmée', run: nominal('MEC-RLT-6205', 10, 'CONFIRMED', '10', 'WRN-DAT-001', E => E.addDays(1)) },
+    { id: 'T14', group: 'Quantité, date ou prix modifiés', title: 'Livraison en deux fois', data: '8 moteurs, stock 5, réapprovisionnement 21 jours', expect: 'Deux échéances 5 + 3, avertissement WRN-DAT-001', run: nominal('MEC-MOT-075', 8, 'CONFIRMED', '5 + 3', 'WRN-DAT-001') },
+    { id: 'T11', group: 'Quantité, date ou prix modifiés', title: 'Écart de prix', data: 'Capteur à 60 TND chez A, 62,5 TND chez B', expect: 'ORDRSP 53 avec avertissement WRN-PRC-001', run: nominal('MEC-CPT-IND8', 10, 'CONFIRMED', '10', 'WRN-PRC-001') },
+    { id: 'T4', group: 'Article ou partenaire inconnu', title: 'Article inconnu', data: 'Filtre sans correspondance chez B', expect: 'Statut 51, ERR-MAT-001, aucune commande client', run: refused('MEC-FLT-H10', 10, '', '51', 'ERR-MAT-001') },
+    { id: 'T5', group: 'Article ou partenaire inconnu', title: 'Partenaire invalide', data: 'Émetteur UNKNOWN01', expect: 'Statut 56, ERR-PRT-001, aucune commande client', run: refused('MEC-RLT-6205', 10, 'sender', '56', 'ERR-PRT-001') },
+    { id: 'T16', group: 'Article ou partenaire inconnu', title: 'Client inconnu', data: 'Donneur d’ordre 999999', expect: 'Statut 51, ERR-PRT-002, aucune commande client', run: refused('MEC-RLT-6205', 10, 'soldto', '51', 'ERR-PRT-002') },
+    { id: 'T7', group: 'Données obligatoires manquantes ou invalides', title: 'Date absente', data: 'Champ EDATU vide', expect: 'Statut 51, ERR-DAT-001, aucune commande client', run: refused('MEC-RLT-6205', 10, 'nodate', '51', 'ERR-DAT-001') },
+    { id: 'T15', group: 'Données obligatoires manquantes ou invalides', title: 'Segment absent', data: 'En-tête E1EDK01 manquant', expect: 'Statut 51, ERR-STR-001, aucune commande client', run: refused('MEC-RLT-6205', 10, 'noheader', '51', 'ERR-STR-001') },
+    { id: 'T6', group: 'Données obligatoires manquantes ou invalides', title: 'Quantité à 0', data: 'MENGE = 0', expect: 'Statut 51, ERR-QTY-001, aucune commande client', run: refused('MEC-CPT-IND8', 10, 'qty0', '51', 'ERR-QTY-001') },
+    { id: 'T17', group: 'Données obligatoires manquantes ou invalides', title: 'Date passée', data: 'Livraison demandée hier', expect: 'Statut 51, ERR-DAT-002, aucune commande client', run: refused('MEC-RLT-6205', 10, 'pastdate', '51', 'ERR-DAT-002') },
+    { id: 'T19', group: 'Échec de traitement et retraitement', title: 'Échec technique', data: 'Interruption pendant l’enregistrement, puis retraitement', expect: '51 sans document partiel, puis 53 avec une seule commande client', run: E => {
+      const po = send(E, 'MEC-RLT-6205', 10, 'crash'); E.cycle();
+      const a = supIn(E), first = a.status, c = codes(a).join(), before = E.state.supplier.orders.length, reserved = E.state.supplier.materials.reduce((t, x) => t + x.reserved, 0);
+      E.reprocess('supplier', a.docnum); E.cycle();
+      return { ok: first === '51' && c === 'ERR-SYS-001' && before === 0 && reserved === 0 && a.status === '53' && E.state.supplier.orders.length === 1 && po.status === 'CONFIRMED',
+        got: `${first} · ${c} · ${before} commande client, puis ${a.status} · ${nOrders(E)}`, sys: 'supplier', docnum: a.docnum, po: po.number }; } },
+    { id: 'T18', group: 'Échec de traitement et retraitement', title: 'Confirmation non rattachée', data: 'ORDRSP qui cite un bon de commande inexistant', expect: 'ORDRSP 51, ERR-PO-001, bon de commande inchangé', run: E => {
+      const po = send(E, 'MEC-RLT-6205', 10); E.transfer(); E.processInbox();
+      E.state.outbox[0].payload.po = '4599999999'; E.cycle();
+      const b = cusIn(E);
+      return { ok: b.status === '51' && codes(b).join() === 'ERR-PO-001' && po.status === 'SENT' && !po.items[0].confirmations.length, got: `ORDRSP ${b.status} · ${codes(b).join(', ')} · bon ${PO[po.status]}`, sys: 'customer', docnum: b.docnum, po: po.number }; } },
+    { id: 'T9', group: 'Échec de traitement et retraitement', title: 'Correction puis retraitement', data: 'T4, puis correspondance d’article créée', expect: 'Même message : 51 puis 53, bon de commande confirmé', run: E => {
+      const po = send(E, 'MEC-FLT-H10', 10); E.cycle(); const a = supIn(E), first = a.status;
+      E.createMapping('MEC-FLT-H10', 'IND-FLT-H10'); E.reprocess('supplier', a.docnum); E.cycle();
+      return { ok: first === '51' && a.status === '53' && a.retry === 1 && po.status === 'CONFIRMED', got: `${first} puis ${a.status} (même DOCNUM) · bon ${PO[po.status]}`, sys: 'supplier', docnum: a.docnum, po: po.number }; } },
+    { id: 'T20', group: 'Échec de traitement et retraitement', title: 'Correction à la source', data: 'T6, puis nouvel ORDERS corrigé par A', expect: 'Retraitement seul : encore 51. Ancien message 68, nouveau 53, une seule commande client', run: E => {
+      const po = send(E, 'MEC-RLT-6205', 10, 'qty0'); E.cycle(); const a = supIn(E);
+      E.reprocess('supplier', a.docnum); const again = a.status;
+      E.correctAndResend(a.docnum); E.cycle(); const b = supIn(E);
+      return { ok: again === '51' && a.status === '68' && b !== a && b.status === '53' && E.state.supplier.orders.length === 1 && po.status === 'CONFIRMED', got: `Retraitement ${again} · ancien ${a.status} · nouveau ${b.status} · ${nOrders(E)}`, sys: 'supplier', docnum: b.docnum, po: po.number }; } },
+    { id: 'T8', group: 'Échec de traitement et retraitement', title: 'Message en double', data: 'Même ORDERS reçu deux fois', expect: '2ᵉ message 68, une seule commande client', run: E => {
+      const po = send(E, 'MEC-RLT-6205', 10); E.cycle(); const a = supIn(E);
+      const first = E.state.supplier.messages.find(m => m.dir === 'IN'); E.resend(E.state.customer.messages[0].docnum); E.cycle(); const b = supIn(E);
+      return { ok: first.status === '53' && b !== a && b.status === '68' && E.state.supplier.orders.length === 1, got: `1ᵉʳ ${first.status} · 2ᵉ ${b.status} · ${nOrders(E)}`, sys: 'supplier', docnum: b.docnum, po: po.number }; } },
+    { id: 'T12', group: 'Échec de traitement et retraitement', title: 'Retraitement interdit', data: 'Message déjà traité (53) ou en double (68)', expect: 'Refus dans les deux cas', run: E => {
+      const po = send(E, 'MEC-RLT-6205', 10); E.cycle(); const a = supIn(E); E.resend(E.state.customer.messages[0].docnum); E.cycle(); const b = supIn(E);
+      const x = refuses(() => E.reprocess('supplier', a.docnum)), y = refuses(() => E.reprocess('supplier', b.docnum));
+      return { ok: a.status === '53' && b.status === '68' && x && y, got: `${a.status} : ${x ? 'refusé' : 'accepté'} · ${b.status} : ${y ? 'refusé' : 'accepté'}`, sys: 'supplier', docnum: b.docnum, po: po.number }; } }
+  ];
+})();
+const Engine = createEngine();
+// ENGINE END
+if (typeof module !== 'undefined') module.exports = { createEngine, TESTS };
+</script>
+<script>
+{
+  const E = Engine;
+  const $ = id => document.getElementById(id);
+  const h = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const LBL = { CONFIRMED: 'Confirmé', PARTIALLY_CONFIRMED: 'Partiel', REJECTED: 'Rejeté', SENT: 'Envoyé', CREATED: 'Créé', OPEN: 'Ouvert' };
+  const SHORT = { '30': 'Prêt', '03': 'Transmis', '64': 'Reçu', '53': 'Traité', '51': 'Erreur', '56': 'Partenaire inconnu', '68': 'Sans suite' };
+  const fd = d => (d ? d.split('-').reverse().join('/') : '');
+  const price = v => Number(v).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  const say = t => h(t).replace(/PARTIALLY_CONFIRMED|CONFIRMED|REJECTED/g, x => ({ CONFIRMED: "confirmé", PARTIALLY_CONFIRMED: "partiellement confirmé", REJECTED: "rejeté" }[x]));
+  const ds = s => `<span class="ds ${h(s)}">${h(LBL[s] || s)}</span>`;
+  const bd = s => `<span class="bd s${h(s)}" title="${h(E.STATUS[s])}"><i>${h(s)}</i>${h(SHORT[s] || '')}</span>`;
+  const hx = x => h(x).replace(/&lt;(\/?)([\w:.-]+)(.*?)(\/?)&gt;/g, (m, a, n, at, e) => `<span class="xp">&lt;${a}</span><span class="xt">${n}</span><span class="xa">${at}</span><span class="xp">${e}&gt;</span>`);
+  const SUGGEST = { 'MEC-FLT-H10': 'IND-FLT-H10' };
+  let pending = [];
+  let selected = null;           // {sys, docnum}
+  let filter = 'all';
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // ---------- home: one order crossing from A to B and back, with values from the engine ----------
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let heroRun = 0;
+  function renderHero() {
+    const M = createEngine(), po = M.createPO([{ material: 'MEC-JNT-T25', qty: 3, date: M.addDays(14) }]); M.sendPO(po.number); M.cycle();
+    const it = po.items[0], so = M.state.supplier.orders[0], si = so.items[0], cf = it.confirmations[0];
+    const go = [['Commande n°', po.number, 'E1EDK02-BELNR', 'Référence du client', po.number], ['Article', it.material, 'E1EDP19-IDTNR', 'Article', si.material, 1], ['Quantité', `${it.qty} ${it.unit}`, 'E1EDP01-MENGE', 'Quantité', `${si.ordered} ${si.unit}`, 1], ['Livraison demandée', fd(it.date), 'E1EDP20-EDATU', 'Livraison demandée', fd(it.date)]];
+    const back = [['Quantité confirmée', `${cf.qty} ${it.unit}`, 'E1EDP20-WMENG', 'Quantité confirmée', `${si.confirmed} ${si.unit}`], ['Livraison confirmée', fd(cf.date), 'E1EDP20-EDATU', 'Livraison confirmée', fd(si.confDate)]];
+    const cell = (k, l, v, x, c) => `<div class="xc ${k}"><small>${h(l)}</small><strong class="${c ? 'chg' : ''}" data-v="${x}">${h(v)}</strong></div>`;
+    $('xch').innerHTML = `<div class="xc hd A"><b>Bon de commande</b><span>MECATECH, système A (achats)</span></div><div class="xw hd"><span>Message EDI</span></div><div class="xc hd B"><b>Commande client</b><span>INDUSPARTS, système B (ventes)</span></div>`
+      + go.map((x, i) => cell('A', x[0], x[1], '') + `<div class="xw" data-w="${i}"><span>${x[2]}</span></div>` + cell('B', x[3], x[4], i, x[5])).join('')
+      + back.map((x, i) => cell('A', x[0], x[1], 'a' + i) + `<div class="xw back" data-w="b${i}"><span>${x[2]}</span></div>` + cell('B', x[3], x[4], 'c' + i)).join('');
+  }
+  async function playHero() {
+    const run = ++heroRun, wait = ms => new Promise(ok => setTimeout(ok, ms)), one = (a, v) => $('xch').querySelector(`[${a}="${v}"]`);
+    const values = [...$('xch').querySelectorAll('strong')].filter(e => e.dataset.v !== ''), wires = [...$('xch').querySelectorAll('[data-w]')];
+    const end = 'Commande confirmée : 3 boîtes chez A, soit 300 pièces chez B.';
+    if (calm) { wires.forEach(w => w.classList.add('on')); $('xmsg').textContent = end; return; }
+    values.forEach(e => e.classList.add('off')); wires.forEach(w => w.classList.remove('on'));
+    const step = async (w, v) => { one('data-w', w).classList.add('on'); await wait(420); if (run === heroRun) one('data-v', v).classList.remove('off'); };
+    $('xmsg').textContent = 'ORDERS part vers B…'; await wait(700);
+    for (let i = 0; i < 4 && run === heroRun; i++) await step(i, i);
+    if (run !== heroRun) return;
+    $('xmsg').textContent = 'B vérifie son stock…'; await wait(700);
+    for (const i of [0, 1]) if (run === heroRun) one('data-v', 'c' + i).classList.remove('off');
+    await wait(500); if (run !== heroRun) return;
+    $('xmsg').textContent = 'ORDRSP revient vers A…';
+    for (const i of [0, 1]) if (run === heroRun) await step('b' + i, 'a' + i);
+    if (run === heroRun) $('xmsg').textContent = end;
+  }
+  const flash = () => {};
+
+  // ---------- renders ----------
+  function fillMaterials() {
+    $('fMat').innerHTML = E.state.customer.materials.map(m => `<option value="${h(m.code)}">${h(m.code)} · ${h(m.desc)} (${h(m.unit)})</option>`).join('');
+  }
+
+  function renderKpis() {
+    const k = E.kpis();
+    const cards = [['Messages', k.total, ''], ['Traités / transmis', k.ok, 'k2'], ['Erreurs ouvertes', k.errors, 'k3'], ['Doublons', k.dup, 'k4'], ['Avec avertissement', k.warn, 'k5'], ['Retraités', k.retried, 'k6']];
+    $('kpis').innerHTML = cards.map(([l, v, c]) => `<div class="card kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  }
+
+  function renderPending() {
+    $('pending').innerHTML = pending.map((p, i) => `<li><span><b>${h(p.material)}</b> · ${p.qty} · livraison ${fd(p.date)}</span><button type="button" data-rm="${i}" aria-label="Retirer ce poste">Retirer</button></li>`).join('');
+    $('bCreate').disabled = !pending.length;
+  }
+
+  function renderPOs() {
+    const pos = [...E.state.customer.pos].reverse();
+    $('pos').innerHTML = pos.length ? pos.map(po => `
+      <div class="po">
+        <div class="top"><span class="num">BC ${h(po.number)}</span>${ds(po.status)}</div>
+        <table>${po.items.map(i => `<tr><td>${i.item}</td><td><b>${h(i.material)}</b><br><span class="conf">${i.qty} ${h(i.unit)} · demandé le ${fd(i.date)}</span>${i.confirmations.length ? `<br><span class="conf">Confirmé : ${i.confirmations.map(c => c.qty > 0 ? `<b>${c.qty}</b> le ${fd(c.date)}` : '0').join(' + ')}</span>` : ''}</td><td>${ds(i.status)}</td></tr>`).join('')}</table>
+        ${po.status === 'CREATED' ? `<div class="send"><select data-inj="${h(po.number)}" aria-label="Erreur à injecter"><option value="">Envoi normal</option><option value="qty0">Erreur : quantité 0</option><option value="nodate">Erreur : date absente</option><option value="pastdate">Erreur : date passée</option><option value="sender">Erreur : émetteur inconnu</option><option value="soldto">Erreur : client inconnu</option><option value="noheader">Erreur : segment d’en-tête absent</option><option value="crash">Erreur : échec technique chez B</option></select><button class="btn s p" type="button" data-send="${h(po.number)}">Envoyer l’ORDERS</button></div>` : ''}
+      </div>`).join('') : '<p class="empty">Aucun bon de commande pour l’instant.</p>';
+  }
+
+  function renderEdi() {
+    const files = arr => arr.length ? arr.map(f => `<span class="file">${h(f.file)}</span>`).join('') : '<span class="empty">vide</span>';
+    $('outbox').innerHTML = files(E.state.outbox);
+    $('inbox').innerHTML = files(E.state.inbox);
+    $('log').innerHTML = E.state.log.map(l => `<li class="${h(l.level)}"><small>${h(l.t.slice(11))} · ${h(l.who)}</small>${say(l.text)}</li>`).join('') || '<li class="empty" style="padding:0">Aucune activité pour l’instant.</li>';
+  }
+
+  function renderSupplier() {
+    const B = E.state.supplier;
+    const failedOn = code => B.messages.some(x => x.status === '51' && x.errors.some(e => e.code === 'ERR-MAT-001' && e.value === code && !e.resolved));
+    const missing = E.state.customer.materials.filter(m => !B.mapping.some(x => x.cm === m.code) && failedOn(m.code));
+    $('missing').innerHTML = missing.map(m => `<div class="missing"><span>Article commandé introuvable : <b>${h(m.code)}</b> n’a pas de correspondance chez le fournisseur (message en statut 51)${SUGGEST[m.code] ? `. Article fournisseur à relier : <b>${h(SUGGEST[m.code])}</b>` : ''}. <span class="muted">Donnée manquante volontaire, prévue pour la démo 02.</span></span>${SUGGEST[m.code] ? `<button class="btn s" type="button" data-map="${h(m.code)}">Créer la correspondance</button>` : ''}</div>`).join('');
+    $('stock').innerHTML = `<thead><tr><th>Article</th><th class="n">Stock</th><th class="n">Réservé</th><th class="n">Réappro.</th></tr></thead><tbody>${B.materials.map(m => { const free = m.stock - m.reserved; return `<tr class="${free <= 0 ? 'zero' : free < 10 ? 'low' : ''}"><td>${h(m.code)}</td><td class="n">${m.stock}</td><td class="n">${m.reserved}</td><td class="n">${m.restock ? m.restock + ' j' : '—'}</td></tr>`; }).join('')}</tbody>`;
+    $('artmap').innerHTML = `<thead><tr><th>Article client</th><th>Article fournisseur</th><th class="n">Conversion</th></tr></thead><tbody>${B.mapping.map(m => `<tr><td>${h(m.cm)}</td><td>${h(m.sm)}</td><td class="n">${m.factor === 1 ? '1:1' : `1 ${h(m.unit)} = ${m.factor} PC`}</td></tr>`).join('')}</tbody>`;
+    const orders = [...B.orders].reverse();
+    $('orders').innerHTML = orders.length ? orders.map(o => `
+      <div class="po"><div class="top"><span class="num">CDE ${h(o.number)}</span><span class="conf">BC client ${h(o.po)}</span>${ds(o.status)}</div>
+      <table>${o.items.map(i => `<tr><td>${i.item}</td><td><b>${h(i.material)}</b><br><span class="conf">commandé ${i.ordered} ${h(i.unit)} · confirmé ${i.confirmed ? `${i.confirmed} le ${fd(i.confDate)}` : '0'}${i.back ? ` + ${i.back} le ${fd(i.backDate)} (reliquat)` : ''}</span></td><td>${ds(i.status)}</td></tr>`).join('')}</table></div>`).join('') : '<p class="empty">Aucune commande client pour l’instant.</p>';
+  }
+
+  function allMessages() {
+    return [...E.state.customer.messages.map(m => ['customer', m]), ...E.state.supplier.messages.map(m => ['supplier', m])]
+      .sort((a, b) => a[1].docnum.localeCompare(b[1].docnum));
+  }
+  const keep = m => filter === 'all' || (filter === 'err' && ['51', '56'].includes(m.status)) || (filter === 'dup' && m.errors.some(e => e.code === 'ERR-DUP-001')) || (filter === 'warn' && m.errors.some(e => e.code.startsWith('WRN')));
+
+  $('legend').innerHTML = Object.keys(SHORT).map(bd).join('');
+
+  function renderMonitor() {
+    const all = allMessages(), rows = all.filter(([, m]) => keep(m));
+    $('mon').innerHTML = rows.length ? rows.map(([sys, m]) => `
+      <tr data-sys="${sys}" data-doc="${h(m.docnum)}" class="${selected && selected.docnum === m.docnum ? 'sel' : ''}" tabindex="0">
+        <td class="sys" style="color:var(--${sys === 'customer' ? 'a' : 'b'})">${sys === 'customer' ? 'ERP A' : 'ERP B'}</td>
+        <td class="mono">${h(m.docnum)}</td><td>${m.dir === 'OUT' ? '↑ sortant' : '↓ entrant'}</td><td><b>${h(m.type)}</b></td>
+        <td>${h(m.sender)} → ${h(m.receiver)}</td><td class="mono">${h(m.ref)}</td>
+        <td>${bd(m.status)}${m.errors.some(e => e.code.startsWith('WRN')) ? ' <span title="Avertissement" style="color:var(--warn)">⚠</span>' : ''}</td><td>${m.retry ? m.retry + '×' : ''}</td></tr>`).join('')
+      : `<tr><td colspan="8" class="empty">${all.length ? 'Aucun message pour ce filtre.' : 'Aucun message. Lancez une démo ou créez un bon de commande.'}</td></tr>`;
+    renderDetail();
+  }
+
+  // what to do for each simulator code: cause, action, who, and which button is the right one
+  const ADVICE = {
+    'ERR-MAT-001': { cause: 'L’article du client n’est relié à aucun article du fournisseur.', act: 'Créer la correspondance d’article (≈ VD51), puis retraiter le même message.', who: 'Administration des ventes de B', way: 'retry' },
+    'ERR-PRT-001': { cause: 'Aucun profil partenaire de B ne correspond à l’émetteur reçu.', act: 'Comparer l’émetteur du message au profil attendu (≈ WE20). Ici, l’identifiant envoyé est faux : corriger dans A et renvoyer. Si le partenaire était nouveau, il faudrait créer son profil dans B, puis retraiter.', who: 'Support EDI', way: 'resend' },
+    'ERR-PRT-002': { cause: 'Le numéro de donneur d’ordre reçu n’existe pas chez B.', act: 'Vérifier le numéro de client saisi sur la fiche fournisseur de A, le corriger et renvoyer. Si seul le numéro diffère, une conversion dans B (≈ EDPAR) suffit, suivie d’un retraitement.', who: 'Support EDI et acheteur de A', way: 'resend' },
+    'ERR-QTY-001': { cause: 'La quantité envoyée est nulle ou illisible.', act: 'Le contenu du message est faux : retraiter ne change rien. Corriger dans A et envoyer un nouvel ORDERS.', who: 'Acheteur de A, avec le support EDI', way: 'resend' },
+    'ERR-DAT-001': { cause: 'La date de livraison manque.', act: 'Corriger dans A et envoyer un nouvel ORDERS.', who: 'Acheteur de A, avec le support EDI', way: 'resend' },
+    'ERR-DAT-002': { cause: 'La date de livraison est déjà passée.', act: 'Convenir d’une nouvelle date, corriger dans A et envoyer un nouvel ORDERS.', who: 'Acheteur de A', way: 'resend' },
+    'ERR-STR-001': { cause: 'Un segment obligatoire n’a pas été généré par l’émetteur.', act: 'Corriger la génération du message dans A et envoyer un nouvel ORDERS.', who: 'Équipe technique de A', way: 'resend' },
+    'ERR-SYS-001': { cause: 'Le traitement s’est interrompu. Les données du message sont correctes et rien n’a été enregistré.', act: 'Vérifier que la cause technique a disparu, puis retraiter le même message.', who: 'Support EDI et équipe technique de B', way: 'retry' },
+    'ERR-DUP-001': { cause: 'Ce message a déjà été reçu du même émetteur, avec le même numéro.', act: 'Ne pas retraiter. Chercher avec A pourquoi le message est parti deux fois.', who: 'Support EDI', way: 'none' },
+    'ERR-PO-001': { cause: 'La confirmation cite un bon de commande qui n’existe pas chez A.', act: 'Vérifier la référence avec B et demander une confirmation corrigée. Le retraitement échouera tant que la référence est fausse.', who: 'Support EDI et administration des ventes de B', way: 'none' },
+    'WRN-DAT-001': { cause: 'B ne peut pas livrer toute la quantité à la date demandée.', act: 'Accepter la date et replanifier, ou chercher une autre source.', who: 'Acheteur et planificateur de A', way: 'none' },
+    'WRN-PRC-001': { cause: 'Le tarif de B diffère du prix du bon de commande.', act: 'Accepter le nouveau prix ou le contester avant la facture.', who: 'Acheteur de A', way: 'none' }
+  };
+
+  function renderDetail() {
+    const m = selected && E.state[selected.sys].messages.find(x => x.docnum === selected.docnum);
+    if (!m) { $('detail').innerHTML = ''; return; }
+    const canRetry = m.dir === 'IN' && ['51', '56'].includes(m.status);
+    const canResend = selected.sys === 'customer' && m.type === 'ORDERS';
+    const tips = [...new Set(m.errors.filter(e => !e.resolved).map(e => e.code))].filter(c => ADVICE[c]);
+    const canFix = selected.sys === 'supplier' && canRetry && tips.some(c => ADVICE[c].way === 'resend');
+    const badMat = canRetry && m.errors.find(e => !e.resolved && e.code === 'ERR-MAT-001' && SUGGEST[e.value] && !E.state.supplier.mapping.some(x => x.cm === e.value));
+    const needMap = !canFix && badMat;
+    $('detail').innerHTML = `<div class="det" id="det">
+      <div>
+        <h3>${h(m.type)} <span class="mono" style="font-weight:500;color:var(--soft)">${h(m.docnum)}</span> · ${selected.sys === 'customer' ? 'ERP A' : 'ERP B'}</h3><h3 class="sm" style="margin-top:0">Historique des statuts</h3>
+        <ul>${m.history.map(s => `<li>${bd(s.status)} <span class="conf">${h(s.t.slice(11))}</span> ${say(s.text)}</li>`).join('')}</ul>
+        ${m.errors.length ? `<h3 class="sm">Erreurs et avertissements</h3>${m.errors.map(e => `<div class="er ${e.code.startsWith('WRN') ? 'w' : ''} ${e.resolved ? 'r' : ''}"><b class="mono">${h(e.code)}</b> · ${e.seg ? h(e.seg) : 'traitement'}${e.field ? '-' + h(e.field) : ''}${e.value ? ` = <code>${h(e.value)}</code>` : ''}${e.resolved ? ' · résolue' : ''}<br>${h(e.text)}</div>`).join('')}` : ''}
+        ${tips.map(c => `<div class="fix"><span><b>Cause.</b> ${h(ADVICE[c].cause)}</span><span><b>Action proposée.</b> ${h(ADVICE[c].act)}</span><span><b>Responsable.</b> ${h(ADVICE[c].who)}</span></div>`).join('')}
+        <div class="acts">
+          ${needMap ? `<button class="btn s p" type="button" id="bMap">1. Créer la correspondance (≈ VD51)</button>` : ''}
+          ${canFix ? `<button class="btn s p" type="button" id="bFix">Corriger à la source et renvoyer</button>` : ''}
+          ${canRetry ? `<button class="btn s ${canFix || needMap ? '' : 'p'}" type="button" id="bRetry">${needMap ? '2. ' : ''}Retraiter ce message (≈ BD87)</button>` : ''}
+          ${canResend ? `<button class="btn s" type="button" id="bResend">Simuler un renvoi (doublon)</button>` : ''}
+        </div>
+        <p class="msg err" id="msgD" aria-live="polite"></p>
+      </div>
+      <div class="xmlbox"><h3>Contenu XML, type de base ORDERS05</h3><pre>${hx(m.xml)}</pre></div>
+    </div>`;
+    if (canRetry) $('bRetry').addEventListener('click', () => {
+      try { const r = E.reprocess(selected.sys, m.docnum); renderAll(); toast(`Message retraité : statut ${r.status} (${SHORT[r.status] || ''})`); }
+      catch (err) { $('msgD').textContent = err.message; }
+    });
+    if (canFix) $('bFix').addEventListener('click', () => {
+      try { E.correctAndResend(m.docnum); renderAll(); toast('Message clôturé. Un nouvel ORDERS est dans l’outbox : lancez le cycle EDI.'); }
+      catch (err) { $('msgD').textContent = err.message; }
+    });
+    if (needMap) $('bMap').addEventListener('click', () => { const c = needMap.value; E.createMapping(c, SUGGEST[c]); renderAll(); toast(`Correspondance ${c} → ${SUGGEST[c]} créée. Retraitez le message.`); });
+    if (canResend) $('bResend').addEventListener('click', () => { E.resend(m.docnum); renderAll(); toast('Le même ORDERS a été renvoyé : lancez le cycle EDI.'); });
+  }
+
+  function renderAll() { renderKpis(); renderPOs(); renderEdi(); renderSupplier(); renderTrack(); renderMonitor(); }
+
+  // ---------- end-to-end document flow ----------
+  let tracked = null;            // purchase order chosen by the user; null = latest one
+  function chain(po) {
+    const A = E.state.customer, B = E.state.supplier;
+    const sent = A.messages.filter(m => m.dir === 'OUT' && m.ref === po.number), out = sent.at(-1);
+    const inb = out && B.messages.find(m => m.dir === 'IN' && m.ext === out.docnum);
+    const so = B.orders.find(o => o.po === po.number);
+    const rOut = so && B.messages.find(m => m.dir === 'OUT' && m.payload.so === so.number);
+    const rIn = rOut && A.messages.find(m => m.dir === 'IN' && m.ext === rOut.docnum);
+    return { sent, out, inb, so, rOut, rIn };
+  }
+  function loadExample() {
+    const d = E.addDays(14), p = E.createPO([{ material: 'MEC-RLT-6205', qty: 100, date: d }, { material: 'MEC-MOT-075', qty: 8, date: d }, { material: 'MEC-CPT-IND8', qty: 10, date: d }]);
+    tracked = null; E.sendPO(p.number); E.cycle(); renderAll();
+  }
+  function renderTrack() {
+    const pos = E.state.customer.pos;
+    if (tracked && !pos.some(p => p.number === tracked)) tracked = null;
+    const po = pos.find(p => p.number === tracked) || pos.at(-1);
+    $('trkSel').innerHTML = pos.length ? pos.map(p => `<option value="${h(p.number)}" ${po === p ? 'selected' : ''}>${h(p.number)} · ${h(LBL[p.status])}</option>`).join('') : '<option>Aucun</option>';
+    $('trkSel').disabled = !pos.length;
+    if (!po) {
+      $('trk').innerHTML = '<div class="none"><span>Aucune commande à suivre pour l’instant.</span><button class="btn p" type="button" id="trkEx">Charger un exemple complet</button></div>';
+      $('trkEx').addEventListener('click', loadExample);
+      return;
+    }
+    const c = chain(po), bad = m => m && ['51', '56', '68'].includes(m.status);
+    const hist = m => m.history.map(x => x.status).join(' → ');
+    const msg = (cls, sys, title, m, wait) => m
+      ? `<li class="${cls} ${bad(m) ? 'ko' : ''}"><small>${sys === 'customer' ? 'Système A' : 'Système B'}</small><b>${title}</b><button type="button" data-open="${sys}|${h(m.docnum)}" aria-label="Ouvrir le message ${h(m.docnum)} dans le moniteur">${h(m.docnum)}</button>${bd(m.status)}<small>${hist(m)}</small></li>`
+      : `<li class="off"><small>${sys === 'customer' ? 'Système A' : 'Système B'}</small><b>${title}</b><small>${wait}</small></li>`;
+    const blocked = bad(c.inb) ? 'Bloqué par l’erreur' : 'En attente';
+    const done = c.rIn && c.rIn.status === '53';
+    $('trk').innerHTML = `<ol class="steps">
+      <li class="sa"><small>Système A · ≈ ME21N</small><b>Bon de commande</b><span class="doc">${h(po.number)}</span><small>${po.items.length} poste(s), le ${fd(po.date)}</small></li>
+      ${msg('se', 'customer', 'ORDERS envoyé', c.out, 'À envoyer')}
+      ${msg('se', 'supplier', 'ORDERS reçu', c.inb, 'En attente')}
+      ${c.so ? `<li class="sb"><small>Système B · ≈ VA03</small><b>Commande client</b><span class="doc">${h(c.so.number)}</span>${ds(c.so.status)}</li>` : `<li class="off"><small>Système B</small><b>Commande client</b><small>${blocked}</small></li>`}
+      ${msg('se', 'supplier', 'ORDRSP envoyé', c.rOut, blocked)}
+      ${msg('se', 'customer', 'ORDRSP reçu', c.rIn, blocked)}
+      <li class="${done ? 'sa' : 'off'}"><small>Système A · ≈ ME23N</small><b>Confirmation</b>${done ? `${ds(po.status)}<small>Enregistrée par poste (≈ EKES)</small>` : `<small>${bad(c.rIn) ? 'Non enregistrée' : blocked}</small>`}</li>
+    </ol>
+    ${c.sent.length > 1 ? `<p class="conf" style="padding:0 18px 14px">Envoi n° ${c.sent.length} : les ORDERS précédents restent visibles dans le moniteur.</p>` : ''}
+    <div class="cmp"><table class="gt rs"><thead><tr><th>Poste</th><th>Article A → B</th><th>Quantité demandée</th><th>Quantité confirmée</th><th>Date demandée</th><th>Date confirmée</th><th>Prix commandé → confirmé</th></tr></thead><tbody>${po.items.map(i => {
+      const si = c.so && c.so.items.find(x => x.customerMaterial === i.material), cf = i.confirmations, tot = cf.reduce((t, x) => t + x.qty, 0);
+      const wait = '<span class="conf">En attente</span>', pr = cf.length ? cf[0].price : null;
+      return `<tr><th scope="row">Poste ${i.item}</th><td data-l="Article"><span><code>${h(i.material)}</code>${si ? ` → <code>${h(si.material)}</code>` : ''}</span></td><td data-l="Demandé">${i.qty} ${h(i.unit)}</td>
+        <td data-l="Confirmé">${cf.length ? `<span class="${tot < i.qty ? 'up' : ''}">${cf.map(x => x.qty).join(' + ')} ${h(i.unit)}</span>` : wait}</td><td data-l="Date dem.">${fd(i.date)}</td>
+        <td data-l="Date conf.">${cf.length ? `<span>${cf.map(x => x.date ? `<span class="${x.date > i.date ? 'up' : ''}">${fd(x.date)}</span>` : 'aucune').join(' puis ')}</span>` : wait}</td>
+        <td data-l="Prix"><span>${price(i.price)}${pr === null ? '' : ` → <span class="${Math.abs(pr - i.price) > 0.0005 ? 'up' : ''}">${price(pr)}</span>`} TND</span></td></tr>`; }).join('')}</tbody></table></div>`;
+  }
+  $('trkSel').addEventListener('change', e => { tracked = e.target.value; renderTrack(); });
+  $('trk').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (!b) return; const [sys, docnum] = b.dataset.open.split('|'); filter = 'all'; syncChips(); selected = { sys, docnum }; renderMonitor(); go('moniteur', false); $('detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+
+  // ---------- mapping: values computed by a separate engine ----------
+  const CASES = [['Article standard', 'MEC-RLT-6205', 100], ['Conversion d’unité', 'MEC-JNT-T25', 3], ['Écart de prix', 'MEC-CPT-IND8', 10], ['Livraison en deux fois', 'MEC-MOT-075', 8]];
+  const map = { i: 0, d: 'o' };
+  $('mapCase').innerHTML = CASES.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="${!i}">${c[0]}</button>`).join('');
+  function renderMap() {
+    const M = createEngine(), [, material, qty] = CASES[map.i];
+    const po = M.createPO([{ material, qty, date: M.addDays(14) }]); M.sendPO(po.number); M.cycle();
+    const A = M.state.customer, B = M.state.supplier, it = po.items[0], so = B.orders[0], si = so.items[0], cf = it.confirmations;
+    const mp = B.mapping.find(x => x.cm === material), pb = B.materials.find(x => x.code === mp.sm).price;
+    const sap = d => d.replace(/-/g, ''), x = (t, v) => `<${t}>${v}</${t}>`, q = (s, k, kv, t, v) => `<${s}>${x(k, kv)}${x(t, v)}</${s}>`, one = (s, t, v) => `<${s}>${x(t, v)}</${s}>`;
+    const pos6 = String(it.item).padStart(6, '0');
+    // [label, rule, A field, A value, segment, xml, B field, B value, changed?]
+    const O = [
+      ['Émetteur', 'Doit être un partenaire connu de B', 'Système logique', 'MECCLNT100', 'EDI_DC40-SNDPRN', one('EDI_DC40', 'SNDPRN', 'MECCLNT100'), 'Profil partenaire', 'MECCLNT100'],
+      ['N° du bon de commande', 'Copie : référence du client', 'EKKO-EBELN', po.number, 'E1EDK02-BELNR, qualifiant 001', q('E1EDK02', 'QUALF', '001', 'BELNR', po.number), 'VBKD-BSTKD', po.number],
+      ['Client (donneur d’ordre)', 'Numéro de A chez B, converti en client de B', 'LFM1-EIKTO', '100210', 'E1EDKA1-PARTN, fonction AG', q('E1EDKA1', 'PARVW', 'AG', 'PARTN', '100210'), 'VBAK-KUNNR', '100210'],
+      ['Fournisseur', 'Identifie B dans le système de A', 'EKKO-LIFNR', '300045', 'E1EDKA1-PARTN, fonction LF', q('E1EDKA1', 'PARVW', 'LF', 'PARTN', '300045'), 'Dans SAP, sert à trouver le domaine commercial', 'Non repris ici'],
+      ['Devise', 'Copie', 'EKKO-WAERS', 'TND', 'E1EDK01-CURCY', one('E1EDK01', 'CURCY', 'TND'), 'VBAK-WAERK', 'TND'],
+      ['N° de poste', 'Permet de rattacher la confirmation au bon poste', 'EKPO-EBELP', it.item, 'E1EDP01-POSEX', one('E1EDP01', 'POSEX', pos6), 'VBAP-POSEX', pos6],
+      ['Article', 'Correspondance client et fournisseur (≈ KNMT)', 'EKPO-MATNR', it.material, 'E1EDP19-IDTNR, qualifiant 001', q('E1EDP19', 'QUALF', '001', 'IDTNR', it.material), 'VBAP-MATNR', si.material, 1],
+      ['Quantité', mp.factor > 1 ? `Supérieure à 0, multipliée par ${mp.factor}` : 'Supérieure à 0', 'EKPO-MENGE', it.qty, 'E1EDP01-MENGE', one('E1EDP01', 'MENGE', it.qty), 'VBAP-KWMENG', si.ordered, mp.factor > 1],
+      ['Unité', 'Convertie vers l’unité de B', 'EKPO-MEINS', it.unit, 'E1EDP01-MENEE', one('E1EDP01', 'MENEE', it.unit), 'VBAP-VRKME', si.unit, it.unit !== si.unit],
+      ['Prix net', 'Le tarif de B prévaut, l’écart est signalé à A', 'EKPO-NETPR', `${price(it.price)} TND / ${it.unit}`, 'E1EDP01-VPREI', one('E1EDP01', 'VPREI', it.price.toFixed(3)), 'VBAP-NETPR', `${price(pb)} TND / ${si.unit}`, Math.abs(pb * mp.factor - it.price) > 0.0005 || mp.factor > 1],
+      ['Date de livraison', 'Présente et non passée', 'EKET-EINDT', fd(it.date), 'E1EDP20-EDATU', one('E1EDP20', 'EDATU', sap(it.date)), 'VBEP-EDATU (demandée)', fd(it.date)]
+    ];
+    const R = [
+      ['N° de commande client', 'Référence du document de B', 'VBAK-VBELN', so.number, 'E1EDK02-BELNR, qualifiant 002', q('E1EDK02', 'QUALF', '002', 'BELNR', so.number), 'EKES-XBLNR', so.number],
+      ['N° du bon de commande', 'Doit exister dans A', 'VBKD-BSTKD', po.number, 'E1EDK02-BELNR, qualifiant 001', q('E1EDK02', 'QUALF', '001', 'BELNR', po.number), 'EKKO-EBELN (recherche)', po.number],
+      ['N° de poste', 'Rattache la confirmation au poste de A', 'VBAP-POSEX', pos6, 'E1EDP01-POSEX', one('E1EDP01', 'POSEX', pos6), 'EKES-EBELP', it.item],
+      ['Article de B', 'Information pour l’acheteur', 'VBAP-MATNR', si.material, 'E1EDP19-IDTNR, qualifiant 002', q('E1EDP19', 'QUALF', '002', 'IDTNR', si.material), 'Article de A', it.material, 1],
+      ['Quantité confirmée', 'Une échéance par segment E1EDP20', 'VBEP-BMENG', [si.confirmed, si.back].filter(Boolean).join(' puis ') + ' ' + si.unit, 'E1EDP20-WMENG', cf.map(c => one('E1EDP20', 'WMENG', c.qty)).join(' '), 'EKES-MENGE', cf.map(c => c.qty).join(' puis ') + ' ' + it.unit, cf.length > 1 || mp.factor > 1],
+      ['Date confirmée', 'Plus tardive que demandée : avertissement', 'VBEP-EDATU (confirmée)', cf.map(c => fd(c.date)).join(' puis '), 'E1EDP20-EDATU', cf.map(c => one('E1EDP20', 'EDATU', sap(c.date))).join(' '), 'EKES-EINDT', cf.map(c => fd(c.date)).join(' puis '), cf.some(c => c.date > it.date)],
+      ['Prix confirmé', 'Comparé au prix du bon de commande', 'VBAP-NETPR', `${price(pb)} TND / ${si.unit}`, 'E1EDP01-VPREI', one('E1EDP01', 'VPREI', cf[0].price.toFixed(3)), 'Comparé à EKPO-NETPR', `${price(cf[0].price)} contre ${price(it.price)} TND`, Math.abs(cf[0].price - it.price) > 0.0005]
+    ];
+    const out = map.d === 'o', L = out ? ['Bon de commande (A)', 'Commande client (B)'] : ['Commande client (B)', 'Bon de commande (A)'], S2 = out ? ['Source A', 'Cible B'] : ['Source B', 'Cible A'];
+const opened = [...document.querySelectorAll('#mapT details')].map(d => d.open);
+    $('mapT').innerHTML = `<div class="mhead"><span>Donnée</span><span>${L[0]}</span><span>Segment IDoc</span><span>${L[1]}</span></div>${(out ? O : R).map(([n, rule, f1, v1, sg, xml, f2, v2, ch], k) => `<details class="more row mrow" ${opened[k] ? 'open' : ''}><summary><b>${h(n)}</b><span><strong>${h(v1)}</strong></span><span class="sg">${h(sg)}</span><span><strong class="${ch ? 'chg' : ''}">${h(v2)}</strong></span></summary><div class="in"><dl class="kv"><dt>Règle</dt><dd>${h(rule)}</dd><dt>${S2[0]}</dt><dd><code>${h(f1)}</code></dd><dt>Segment</dt><dd><code>${h(sg)}</code></dd><dt>XML</dt><dd><code>${h(xml)}</code></dd><dt>${S2[1]}</dt><dd><code>${h(f2)}</code></dd></dl></div></details>`).join('')}<p class="conf" style="padding:12px 18px;border-top:1px solid var(--line)"><span class="up">En orange</span> : valeur transformée, ou différente de la demande.</p>`;
+  }
+  const press = (id, key, val) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === String(val))));
+  $('mapCase').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { map.i = Number(b.dataset.i); press('mapCase', 'i', map.i); renderMap(); } });
+  $('mapDir').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { map.d = b.dataset.d; press('mapDir', 'd', map.d); renderMap(); } });
+
+  // ---------- executable test catalogue ----------
+  const res = {};
+  function renderTests() {
+    const open = new Set([...document.querySelectorAll('#tBody details[open]')].map(d => d.dataset.k)), first = !$('tBody').children.length;
+    $('tBody').innerHTML = [...new Set(TESTS.map(t => t.group))].map((g, k) => {
+      const list = TESTS.filter(t => t.group === g), done = list.filter(t => res[t.id]), ok = done.filter(t => res[t.id].ok).length;
+      return `<details class="more tgrp" data-k="g${k}" ${open.has('g' + k) || (first && !k) ? 'open' : ''}><summary><h2>${h(g)}</h2><span>${list.length} tests${done.length ? `, ${ok} conformes` : ''}</span></summary><div class="in">${list.map(t => {
+        const x = res[t.id];
+        return `<details class="more row trow" data-k="${t.id}" ${open.has(t.id) ? 'open' : ''}><summary><span class="mono">${t.id}</span><b>${h(t.title)}</b><span class="vd ${x ? (x.ok ? 'ok' : 'ko') : 'wait'}">${x ? (x.ok ? 'Conforme' : 'Non conforme') : 'À exécuter'}</span></summary><div class="in"><dl class="kv"><dt>Données</dt><dd>${h(t.data)}</dd><dt>Attendu</dt><dd>${h(t.expect)}</dd><dt>Obtenu</dt><dd>${x ? h(x.got) : 'Pas encore exécuté'}</dd></dl><button class="btn" type="button" data-t="${t.id}">Voir ce test dans le suivi</button></div></details>`; }).join('')}</div></details>`;
+    }).join('');
+    const n = Object.keys(res).length, ok = Object.values(res).filter(x => x.ok).length;
+    $('tSum').innerHTML = n ? `<b>${ok} tests conformes sur ${TESTS.length}</b>, exécutés dans votre navigateur.` : `${TESTS.length} tests prêts à être exécutés.`;
+  }
+  $('tAll').addEventListener('click', () => {
+    TESTS.forEach(t => { try { res[t.id] = t.run(createEngine()); } catch (err) { res[t.id] = { ok: false, got: err.message }; } });
+    $('tAll').textContent = 'Exécuter à nouveau'; renderTests();
+  });
+  $('tBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    quitDemo(); go('suivi', false); E.reset(); pending = []; renderPending();
+    const t = TESTS.find(x => x.id === b.dataset.t), x = t.run(E);
+    selected = { sys: x.sys, docnum: x.docnum }; tracked = x.po; filter = 'all'; syncChips(); renderAll();
+    $('zT').scrollIntoView({ behavior: 'smooth', block: 'start' }); toast(`Test ${t.id} chargé : ${t.title}.`);
+  });
+
+  // ---------- pages: one view at a time, any #id opens the view that contains it ----------
+  function go(id, scroll = true) {
+    const el = $(id) || $('accueil'), view = el.closest('.view'); if (!view) return;
+    document.querySelectorAll('.view').forEach(v => { v.hidden = v !== view; });
+    document.querySelectorAll('#tabs a').forEach(a => { if ($(a.hash.slice(1)).closest('.view') === view) { a.setAttribute('aria-current', 'page'); $('tabs').scrollTo({ left: a.offsetLeft - 60 }); } else a.removeAttribute('aria-current'); });
+    document.title = `${view.dataset.title} : flux EDI ORDERS / ORDRSP`;
+    if (view.id === 'accueil') playHero(); else heroRun++;
+    if (G.d !== null && !['simulateur', 'suivi', 'moniteur'].some(x => $(x).closest('.view') === view)) quitDemo();
+    if (scroll) { if (el === view || el.matches('.first')) scrollTo({ top: 0, behavior: 'instant' }); else el.scrollIntoView({ block: 'start', behavior: 'instant' }); }
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a || a.classList.contains('skip')) return;
+    e.preventDefault(); const id = a.hash.slice(1);
+    try { history.pushState(null, '', a.hash); } catch (err) { /* preview without history */ }
+    go(id); $('contenu').focus({ preventScroll: true });
+  });
+  addEventListener('popstate', () => go(location.hash.slice(1)));
+  // "open all" button on every page with several + sections
+  document.querySelectorAll('.view').forEach(v => {
+    const box = v.querySelector('.h'); if (!box || v.querySelectorAll('.more').length < 2) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn s allb'; b.textContent = 'Tout déplier';
+    b.addEventListener('click', () => { const all = [...v.querySelectorAll('.more')], o = all.some(d => !d.open); all.forEach(d => { d.open = o; }); b.textContent = o ? 'Tout replier' : 'Tout déplier'; });
+    box.append(b);
+  });
+  $('heroPlay').addEventListener('click', playHero);
+  $('heroDemo').addEventListener('click', () => startDemo(0));
+
+  // ---------- guided demos ----------
+  const d14 = () => E.addDays(14);
+  const lastPO = () => E.state.customer.pos.at(-1);
+  const supMsg = pred => E.state.supplier.messages.find(pred);
+  const select = (sys, m) => { if (m) { selected = { sys, docnum: m.docnum }; filter = 'all'; syncChips(); } };
+
+  const DEMOS = [
+    { cls: 'd1', title: 'Flux normal', time: '1 min', text: 'Une commande part, est créée chez le fournisseur et revient confirmée.', tag: 'ORDERS → 53 → ORDRSP',
+      end: 'Aucune ressaisie : le fournisseur a traduit le code article du client, réservé son stock et confirmé. Chaque étape a laissé un statut traçable.',
+      steps: [
+        { t: 'Créer le bon de commande', sap: 'ME21N', txt: 'MECATECH commande 100 roulements à son fournisseur INDUSPARTS.', at: 'zA', node: 'nA',
+          act: () => { E.createPO([{ material: 'MEC-RLT-6205', qty: 100, date: d14() }]); }, res: () => `Le bon ${lastPO().number} est créé avec le statut « Créé ».`, see: 'pos' },
+        { t: 'Envoyer l’ORDERS', sap: 'Sortie NEU', txt: 'L’envoi du bon génère un message ORDERS (statut 30, puis 03 une fois déposé dans le port).', at: 'pos', node: 'nA',
+          act: () => { E.sendPO(lastPO().number); }, res: () => 'Le fichier ORDERS attend dans l’outbox de la couche EDI.', see: 'outbox' },
+        { t: 'Transmettre au fournisseur', sap: 'Port / middleware', txt: 'La couche EDI déplace le fichier de l’outbox du client vers l’inbox du fournisseur.', at: 'zE', node: 'nE',
+          act: () => { E.transfer(); flash(); }, res: () => 'Le message est arrivé dans l’inbox du fournisseur (statut 64).', see: 'inbox' },
+        { t: 'Traitement chez le fournisseur', sap: 'ORDE → VA01', txt: 'INDUSPARTS contrôle le message, traduit l’article client (KNMT), vérifie le stock et crée la commande client.', at: 'zB', node: 'nB',
+          act: () => { E.processInbox(); }, res: () => `Statut 53 : commande client ${E.state.supplier.orders.at(-1).number} créée, stock réservé, et un ORDRSP part vers le client.`, see: 'orders' },
+        { t: 'Retour de la confirmation', sap: 'ORDR → EKES', txt: 'L’ORDRSP traverse la couche EDI et met à jour le bon de commande du client.', at: 'zE', node: 'nE',
+          act: () => { E.transfer(); flash(); E.processInbox(); }, res: () => `Le bon ${lastPO().number} est « Confirmé » : 100 pièces à la date demandée.`, see: 'pos' },
+        { t: 'Contrôler dans le moniteur', sap: 'WE02', txt: 'Le support EDI suit chaque message : historique des statuts et contenu XML.', at: 'zM', node: null,
+          act: () => { select('supplier', supMsg(m => m.type === 'ORDERS')); }, res: () => 'Voici l’ORDERS reçu par le fournisseur : ses statuts 64 → 53 et ses segments ORDERS05.', see: 'det' }
+      ] },
+    { cls: 'd2', title: 'Erreur et retraitement', time: '2 min', text: 'Le message bloque en 51, on analyse, on corrige la donnée de base, on retraite.', tag: '51 → VD51 → BD87 → 53',
+      end: 'C’est le quotidien du support EDI : détecter l’erreur, en trouver la cause, corriger la donnée de base, retraiter le même message sans rien ressaisir.',
+      steps: [
+        { t: 'Commander un article non référencé', sap: 'ME21N', txt: 'MECATECH commande 10 filtres hydrauliques. Le fournisseur ne connaît pas encore ce code article client.', at: 'zA', node: 'nA',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-FLT-H10', qty: 10, date: d14() }]).number); }, res: () => `Le bon ${lastPO().number} est créé et l’ORDERS est parti.`, see: 'outbox' },
+        { t: 'Lancer le cycle EDI', sap: 'Traitement entrant', txt: 'La couche EDI transmet le message et le fournisseur essaie de le traiter.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => 'Statut 51 : aucune commande client n’est créée. La commande est bloquée en entier (règle tout ou rien).', see: 'zB' },
+        { t: 'Analyser l’erreur', sap: 'WE02', txt: 'Le support ouvre le message en erreur dans le moniteur.', at: 'zM', node: null,
+          act: () => { select('supplier', supMsg(m => m.status === '51')); }, res: () => 'ERR-MAT-001 : le segment, le champ et la valeur en cause sont indiqués. Il manque la correspondance d’article.', see: 'det' },
+        { t: 'Corriger la donnée de base', sap: 'VD51 (KNMT)', txt: 'On crée la correspondance entre le code du client et celui du fournisseur.', at: 'missing', node: 'nB',
+          act: () => { E.createMapping('MEC-FLT-H10', 'IND-FLT-H10'); }, res: () => 'MEC-FLT-H10 correspond maintenant à IND-FLT-H10.', see: 'artmap' },
+        { t: 'Retraiter le même message', sap: 'BD87', txt: 'On relance le message bloqué, sans demander au client de le renvoyer.', at: 'zM', node: null,
+          act: () => { const m = supMsg(x => x.status === '51'); E.reprocess('supplier', m.docnum); select('supplier', m); }, res: () => 'Statut 53 : la commande client est créée et l’ORDRSP est prêt à partir.', see: 'det' },
+        { t: 'Recevoir la confirmation', sap: 'ORDR → EKES', txt: 'L’ORDRSP repart vers le client.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => `Le bon ${lastPO().number} est « Confirmé ».`, see: 'pos' }
+      ] },
+    { cls: 'd3', title: 'Stock insuffisant', time: '1 min', text: 'Le fournisseur confirme une partie tout de suite et le reste plus tard.', tag: 'ATP · 2 échéances',
+      end: 'Le système ne décide pas à la place de l’acheteur : il confirme ce qui est possible, propose une date pour le reste, et l’acheteur choisit.',
+      steps: [
+        { t: 'Commander 8 moteurs', sap: 'ME21N', txt: 'INDUSPARTS n’a que 5 moteurs en stock ; le réapprovisionnement prend 21 jours.', at: 'stock', node: 'nB',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-MOT-075', qty: 8, date: d14() }]).number); }, res: () => `Le bon ${lastPO().number} est envoyé.`, see: 'zA' },
+        { t: 'Contrôle de disponibilité', sap: 'ATP', txt: 'Le fournisseur traite la commande et vérifie son stock.', at: 'zE', node: 'nE',
+          act: () => { E.cycle(); flash(); }, res: () => '5 moteurs confirmés à la date demandée, 3 en reliquat à la date de réapprovisionnement.', see: 'orders' },
+        { t: 'Le résultat côté client', sap: 'EKES · E1EDP20', txt: 'L’ORDRSP contient deux échéances pour le même poste.', at: 'zM', node: null,
+          act: () => { select('customer', E.state.customer.messages.find(m => m.type === 'ORDRSP')); }, res: () => 'Deux segments E1EDP20 dans le XML : 5 + 3. Côté client, le bon affiche les deux dates.', see: 'det' }
+      ] },
+    { cls: 'd4', title: 'Message en double', time: '1 min', text: 'Le partenaire renvoie le même message : il est détecté et ignoré.', tag: 'statut 68',
+      end: 'Sans ce contrôle, le fournisseur livrerait deux fois. Le doublon est reconnu par l’émetteur et le numéro de message externe.',
+      steps: [
+        { t: 'Une commande normale', sap: 'ME21N', txt: 'MECATECH commande 10 roulements et le flux complet s’exécute.', at: 'zA', node: 'nA',
+          act: () => { E.sendPO(E.createPO([{ material: 'MEC-RLT-6205', qty: 10, date: d14() }]).number); E.cycle(); flash(); }, res: () => `Le bon ${lastPO().number} est confirmé ; une seule commande client existe.`, see: 'orders' },
+        { t: 'Le même ORDERS arrive une 2ᵉ fois', sap: 'Contrôle doublon', txt: 'Le partenaire renvoie exactement le même message (même émetteur, même numéro externe).', at: 'zE', node: 'nE',
+          act: () => { E.resend(E.state.customer.messages.find(m => m.type === 'ORDERS').docnum); E.cycle(); flash(); select('supplier', supMsg(m => m.status === '68')); }, res: () => 'Statut 68 : le message est ignoré. Toujours une seule commande client.', see: 'det' }
+      ] }
+  ];
+
+  $('demos').innerHTML = DEMOS.map((d, i) => `<button type="button" class="card demo ${d.cls}" data-demo="${i}">
+<h3>${h(d.title)}</h3><p>${h(d.text)}</p><span class="go">Lancer la démo <small>(${d.time})</small></span></button>`).join('');
+
+  $('demoSel').insertAdjacentHTML('beforeend', DEMOS.map((d, i) => `<option value="${i}">${h(d.title)}</option>`).join(''));
+  $('demoSel').addEventListener('change', e => { if (e.target.value !== '') startDemo(Number(e.target.value)); });
+
+  const G = { d: null, i: 0, done: false };
+  function clearFocus() { document.querySelectorAll('.focus').forEach(el => el.classList.remove('focus', 'ping')); document.querySelectorAll('.on-sys').forEach(n => n.classList.remove('on-sys')); }
+  function focusOn(id, node) {
+    clearFocus();
+    const pane = $(id) && $(id).closest('[data-pane]'); if (pane) showPane(pane.dataset.pane);
+    if ($(id)) go(id, false);
+    const el = $(id); if (el) { el.classList.add('zone', 'focus'); void el.offsetWidth; el.classList.add('ping'); el.scrollIntoView({ behavior: 'smooth', block: el.offsetHeight > innerHeight * .6 ? 'start' : 'center' }); }
+    if (node) $({ nA: 'zA', nE: 'zE', nB: 'zB' }[node]).classList.add('on-sys');
+  }
+  function setCoachPad() { document.body.style.setProperty('--coach-h', $('coach').classList.contains('open') ? $('coach').offsetHeight + 'px' : '0px'); }
+
+  function drawCoach() {
+    const d = DEMOS[G.d], n = d.steps.length, finished = G.i >= n;
+    $('cCount').textContent = finished ? `${d.title} · terminé` : `${d.title} · étape ${G.i + 1} / ${n}`;
+    $('cDots').innerHTML = d.steps.map((_, k) => `<i class="${k < G.i || (k === G.i && G.done) ? 'd' : k === G.i ? 'c' : ''}"></i>`).join('');
+    if (finished) {
+      $('cTitle').innerHTML = 'Démo terminée';
+      $('cText').className = ''; $('cText').textContent = d.end;
+      $('cNext').textContent = G.d < DEMOS.length - 1 ? `Démo suivante : ${DEMOS[G.d + 1].title}` : 'Recommencer la démo 1';
+    } else {
+      const s = d.steps[G.i];
+      $('cTitle').innerHTML = `${h(s.t)} <code>≈ ${h(s.sap)}</code>`;
+      if (G.done) { $('cText').className = 'res'; $('cText').textContent = s.res(); $('cNext').textContent = G.i === n - 1 ? 'Terminer' : 'Étape suivante'; }
+      else { $('cText').className = ''; $('cText').textContent = s.txt; $('cNext').textContent = 'Exécuter l’étape'; }
+    }
+    $('coach').classList.add('open'); setCoachPad();
+  }
+
+  function startDemo(i) {
+    go('simulateur'); $('demoSel').value = String(i);
+    E.reset(); tracked = null; pending = []; selected = null; filter = 'all'; syncChips(); renderPending(); $('msgA').textContent = ''; renderAll();
+    G.d = i; G.i = 0; G.done = false;
+    document.querySelectorAll('.demo').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.demo) === i)));
+    drawCoach(); const s = DEMOS[i].steps[0]; focusOn(s.at, s.node);
+  }
+
+  function quitDemo() {
+    G.d = null; $('demoSel').value = ''; clearFocus(); $('coach').classList.remove('open'); setCoachPad();
+    document.querySelectorAll('.demo').forEach(b => b.setAttribute('aria-current', 'false'));
+  }
+
+  $('cNext').addEventListener('click', () => {
+    const d = DEMOS[G.d];
+    if (G.i >= d.steps.length) { startDemo(G.d < DEMOS.length - 1 ? G.d + 1 : 0); return; }
+    const s = d.steps[G.i];
+    if (!G.done) {
+      try { s.act(); } catch (err) { $('cText').textContent = err.message; return; }
+      G.done = true; renderAll(); drawCoach(); focusOn(s.see, s.node);
+    } else {
+      G.i++; G.done = false; drawCoach();
+      if (G.i < d.steps.length) { const nx = d.steps[G.i]; focusOn(nx.at, nx.node); }
+      else { clearFocus(); go('suivi', false); $('zT').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }
+  });
+  $('cQuit').addEventListener('click', quitDemo);
+  $('demos').addEventListener('click', e => { const b = e.target.closest('[data-demo]'); if (b) startDemo(Number(b.dataset.demo)); });
+  addEventListener('resize', setCoachPad);
+
+  function showPane(p) {
+    document.querySelectorAll('[data-pane]').forEach(x => { x.hidden = x.dataset.pane !== p; });
+    document.querySelectorAll('#bTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+  }
+  $('bTabs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) showPane(b.dataset.p); });
+
+  // ---------- free-mode events ----------
+  function syncChips() { document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter))); }
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; syncChips(); renderMonitor(); } });
+  $('bAdd').addEventListener('click', () => {
+    const qty = Number($('fQty').value), days = Number($('fDays').value);
+    if (!(qty > 0)) { $('msgA').textContent = 'La quantité doit être supérieure à 0.'; $('msgA').className = 'msg err'; return; }
+    pending.push({ material: $('fMat').value, qty, date: E.addDays(Number.isFinite(days) ? days : 14) });
+    $('msgA').textContent = ''; renderPending();
+  });
+  $('pending').addEventListener('click', e => { const i = e.target.dataset.rm; if (i !== undefined) { pending.splice(Number(i), 1); renderPending(); } });
+  $('bCreate').addEventListener('click', () => {
+    try { const po = E.createPO(pending); tracked = null; pending = []; renderPending(); $('msgA').textContent = `Bon ${po.number} créé. Choisissez le mode d’envoi ci-dessous.`; $('msgA').className = 'msg'; renderAll(); }
+    catch (err) { $('msgA').textContent = err.message; $('msgA').className = 'msg err'; }
+  });
+  $('pos').addEventListener('click', e => {
+    const n = e.target.dataset.send; if (!n) return;
+    const inj = document.querySelector(`[data-inj="${CSS.escape(n)}"]`).value;
+    try { E.sendPO(n, inj); renderAll(); toast(`ORDERS du bon ${n} déposé dans l’outbox.`); } catch (err) { $('msgA').textContent = err.message; $('msgA').className = 'msg err'; }
+  });
+  $('missing').addEventListener('click', e => { const c = e.target.dataset.map; if (c) { E.createMapping(c, SUGGEST[c]); renderAll(); toast(`Correspondance ${c} → ${SUGGEST[c]} créée.`); } });
+  $('bCycle').addEventListener('click', () => { const before = E.kpis().total; E.cycle(); flash(); renderAll(); toast(E.kpis().total > before ? 'Cycle EDI exécuté : consultez le moniteur.' : 'Rien à transmettre pour l’instant.'); });
+  $('bCycle2').addEventListener('click', () => $('bCycle').click());
+  $('bTransfer').addEventListener('click', () => { E.transfer(); flash(); renderAll(); });
+  $('bProcess').addEventListener('click', () => { E.processInbox(); renderAll(); });
+  const findRef = x => E.state[x.sys].messages.find(m => m.docnum === x.docnum).ref;
+  const pick = tr => { selected = { sys: tr.dataset.sys, docnum: tr.dataset.doc }; const ref = findRef(selected); if (E.state.customer.pos.some(p => p.number === ref)) { tracked = ref; renderTrack(); } renderMonitor(); $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+  $('mon').addEventListener('click', e => { const tr = e.target.closest('tr[data-doc]'); if (tr) pick(tr); });
+  $('mon').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-doc]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(tr); } });
+  $('bScen').addEventListener('click', () => { E.scenarios(); tracked = E.state.customer.pos[0].number; pending = []; selected = null; renderPending(); renderAll(); toast('8 scénarios chargés : filtrez le moniteur par erreurs, avertissements ou doublons.'); });
+  $('bReset').addEventListener('click', () => { quitDemo(); tracked = null; E.reset(); pending = []; selected = null; filter = 'all'; syncChips(); $('msgA').textContent = ''; renderPending(); renderAll(); scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  fillMaterials(); renderPending(); loadExample(); renderMap(); renderHero(); renderTests(); go(location.hash.slice(1));
+}
+</script>
+</body></html>
